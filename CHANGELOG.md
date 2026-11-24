@@ -39,6 +39,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Open / "reveal in file manager" spawned with `windowsHide: true`, which also hid the Explorer window the user was supposed to see — the process started and exited normally, so the panel reported success while nothing appeared. Windows reveal now launches `explorer.exe /select,<path>` visibly, and opening a file uses `rundll32 url.dll,FileProtocolHandler` (no console flash).
 - The per-card terminal button reported success while no terminal appeared: `spawn(powershell.exe, …, { detached: true })` sets `DETACHED_PROCESS` on Windows, so the shell ran without a console window. It now tries `wt.exe -d <repo>` first, then a hidden PowerShell launcher that opens `powershell -NoExit` through `Start-Process`; a launcher that exits non-zero falls through to the next candidate. `wt.exe` is also no longer detected with `existsSync` — the WindowsApps app-execution alias is not a normal file.
 
+## [0.18.6] - 2026-11-25
+
+### Changed
+
+- The one-click sync button names its scope: 「同步并提交 N 个」 when repositories have pending changes, 「完全同步」 otherwise. Label-only by decision: no per-action confirmation and no preflight; the hover title still lists the full fetch → draft → commit → rebase → push pipeline.
+
+### Fixed
+
+- Primary buttons used `--wg-accent` with white text (3.68:1 light, 2.75:1 dark). A new `--wg-primary: #2563eb` gives 5.17:1; disabled buttons keep their opacity. Verified in the harness at 1440/390/320 and dark: the computed background is `rgb(37, 99, 235)` and the sync/submit text no longer appears in the low-contrast list.
+
 ## [0.18.5] - 2026-11-25
 
 ### Fixed
