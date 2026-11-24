@@ -39,6 +39,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Open / "reveal in file manager" spawned with `windowsHide: true`, which also hid the Explorer window the user was supposed to see — the process started and exited normally, so the panel reported success while nothing appeared. Windows reveal now launches `explorer.exe /select,<path>` visibly, and opening a file uses `rundll32 url.dll,FileProtocolHandler` (no console flash).
 - The per-card terminal button reported success while no terminal appeared: `spawn(powershell.exe, …, { detached: true })` sets `DETACHED_PROCESS` on Windows, so the shell ran without a console window. It now tries `wt.exe -d <repo>` first, then a hidden PowerShell launcher that opens `powershell -NoExit` through `Start-Process`; a launcher that exits non-zero falls through to the next candidate. `wt.exe` is also no longer detected with `existsSync` — the WindowsApps app-execution alias is not a normal file.
 
+## [0.18.5] - 2026-11-25
+
+### Fixed
+
+- The card strip measured its column count before the strip mounted, so a 390/320px pane kept the preferred four columns and squeezed cards to 78/61px with 22 clipped nodes. The hook now re-runs when repository data arrives and uses one column at ≤720px; wider panes keep the preferred count. Verified in the harness: 390 → 1 column / 350px card, 320 → 1 / 280, 1440 → 4 / 341; the strip scroll arrow is back on narrow panes.
+
 ## [0.18.4] - 2026-11-24
 
 ### Fixed
