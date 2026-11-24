@@ -39,6 +39,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Open / "reveal in file manager" spawned with `windowsHide: true`, which also hid the Explorer window the user was supposed to see — the process started and exited normally, so the panel reported success while nothing appeared. Windows reveal now launches `explorer.exe /select,<path>` visibly, and opening a file uses `rundll32 url.dll,FileProtocolHandler` (no console flash).
 - The per-card terminal button reported success while no terminal appeared: `spawn(powershell.exe, …, { detached: true })` sets `DETACHED_PROCESS` on Windows, so the shell ran without a console window. It now tries `wt.exe -d <repo>` first, then a hidden PowerShell launcher that opens `powershell -NoExit` through `Start-Process`; a launcher that exits non-zero falls through to the next candidate. `wt.exe` is also no longer detected with `existsSync` — the WindowsApps app-execution alias is not a normal file.
 
+## [0.18.4] - 2026-11-24
+
+### Fixed
+
+- Confirm dialog and diff/history drawer now move focus into the surface when it opens, keep Tab inside, close on Escape, and restore focus to the triggering file row; a shared `useFocusTrap` hook covers both. Verified in the offline harness at 1440×900: active element is the cancel button, Tab cycles cancel → delete → cancel, Escape closes and returns to the file row.
+
 ## [0.18.3] - 2026-11-20
 
 ### Changed
