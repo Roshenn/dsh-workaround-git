@@ -82,9 +82,9 @@ test('a request the fence admits reaches its route', async () => {
   assert.equal(payload.data.plugin, 'dsh-workaround-git');
 });
 
-test('the prefix is stripped, so the mounted path and the internal path agree', async () => {
-  // The handler is mounted as one prefix route; a request that arrives without
-  // the prefix (older client, direct call) must not resolve to a route by luck.
+test('the handler accepts both the mounted path and a bare /api path', async () => {
+  // Mounted as one prefix route, so real requests arrive WITH the prefix; the
+  // strip fallback also matches the bare form, and this pins that it stays so.
   const { status } = await call({ rejection: undefined, url: '/api/health' });
-  assert.equal(status, 200, 'the handler still accepts a bare /api/health');
+  assert.equal(status, 200);
 });
