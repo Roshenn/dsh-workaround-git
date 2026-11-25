@@ -172,3 +172,57 @@ test('git_workspace_restore refuses a discard without confirm: true', async () =
   assert.equal(value.ok, false);
   assert.match(value.text, /confirm: true/);
 });
+
+/**
+ * Mount the panel API against a fake host and report what got registered.
+ *
+ * `services` decides which hosts exist, so a test can prove the route appears
+ * only when the trust fence does.
+ */
+function mountPanel(services) {
+  const routes = [];
+  const disposers = [];
+  const ctx = {
+    logger: { info() {}, warn() {}, error() {} },
+    tools: { register: () => () => {} },
+    workingDirectory: { async ensure() { return ws.root; } },
+    effect(fn, label) {
+      const dispose = fn();
+      disposers.push([label, dispose]);
+      return dispose;
+    },
+    // Not injected `webServer`/`connection`: `get` is how mountApi probes a host
+    // that may not expose them, exactly as the real Cordis context does.
+    get(name) {
+      return services.includes(name) ? (name === 'webServer' ? webServer : connection) : undefined;
+    },
+    inject(names, callback) {
+      // The Loader calls this back once every service exists; here the caller
+      // has already declared which ones do.
+      if (names.every((name) => services.includes(name))) callback(ctx);
+      return () => {};
+    },
+  };
+  const webServer = {
+    register(route) {
+      routes.push(route);
+      return () => {};
+    },
+  };
+  const connection = { requestRejection: () => undefined };
+  plugin.apply(ctx, {});
+  return { routes, disposers };
+}
+
+test('the panel route mounts only when both the web server and the fence exist', () => {
+  assert.equal(mountPanel([]).routes.length, 0, 'no host services: tools only, no panel');
+  assert.equal(mountPanel(['webServer']).routes.length, 0, 'a web server without a fence must not expose git over HTTP');
+  assert.equal(mountPanel(['connection']).routes.length, 0, 'a fence without a web server has nothing to mount');
+
+  const wired = mountPanel(['webServer', 'connection']);
+  assert.equal(wired.routes.length, 1, 'both services: one prefix route');
+  assert.equal(wired.routes[0].kind, 'prefix');
+  assert.equal(wired.routes[0].path, '/workaround-git');
+  assert.equal(typeof wired.routes[0].handler, 'function');
+  assert.equal(wired.disposers.length, 1, 'the route lives inside an effect so a reload removes it');
+});

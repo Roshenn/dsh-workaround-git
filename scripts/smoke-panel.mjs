@@ -76,6 +76,11 @@ const ctx = {
   get(name) {
     if (name === 'llm') return fakeLlm();
     if (name === 'agentDefaultModel') return { currentSelection: () => ({ provider: 'fake', model: 'fake-model' }) };
+    // The handler refuses every request when this service is missing, so the
+    // smoke has to stand in for the host's Connection fence. `admit` is the
+    // whole contract: the real one answers 401/403 from the Host/Origin check
+    // plus the browser-auth cookie.
+    if (name === 'connection') return { requestRejection: () => undefined };
     return undefined;
   },
 };
@@ -105,6 +110,40 @@ function check(name, condition, detail = '') {
   console.log(`FAIL ${name} ${detail}`);
 }
 
+/**
+ * The access gate, exercised both ways: a fence that refuses must stop every
+ * route (no route metadata leaks, no git runs), and a host with no fence at all
+ * must answer 503 instead of turning into an open API.
+ */
+async function gateCheck() {
+  const cases = [
+    ['a 401 fence', () => ({ requestRejection: () => 401 }), 401],
+    ['a 403 fence', () => ({ requestRejection: () => 403 }), 403],
+    ['no connection service', () => undefined, 503],
+  ];
+  for (const [label, connectionOf, expected] of cases) {
+    const gateCtx = {
+      logger: ctx.logger,
+      get: (name) => (name === 'connection' ? connectionOf() : undefined),
+    };
+    const gateServer = createServer(createApiHandler(gateCtx));
+    await new Promise((resolve) => gateServer.listen(0, '127.0.0.1', resolve));
+    try {
+      const origin = `http://127.0.0.1:${gateServer.address().port}/workaround-git/api`;
+      const health = await fetch(`${origin}/health`);
+      const payload = await health.json();
+      check(`gate: ${label} refuses /api/health with ${expected}`,
+        health.status === expected && payload.ok === false, `${health.status} ${JSON.stringify(payload)}`);
+      // A data route must be refused by the same gate, not by its own handler.
+      const data = await fetch(`${origin}/workspaces`);
+      check(`gate: ${label} refuses data routes too`, data.status === expected, String(data.status));
+      await data.text();
+    } finally {
+      await new Promise((resolve) => gateServer.close(resolve));
+    }
+  }
+}
+
 const repoBody = { workspaceId: 'demo', repo };
 
 /** Start one-click sync and poll its job snapshot the way the panel does. */
@@ -121,6 +160,8 @@ async function autosyncJob() {
 try {
   process.env.DSH_HOME = home;
   await setup();
+
+  await gateCheck();
 
   const listed = await api('GET', '/workspaces');
   const found = listed.workspaces.find((entry) => entry.path === workspace);

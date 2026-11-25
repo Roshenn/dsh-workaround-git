@@ -39,6 +39,25 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Open / "reveal in file manager" spawned with `windowsHide: true`, which also hid the Explorer window the user was supposed to see — the process started and exited normally, so the panel reported success while nothing appeared. Windows reveal now launches `explorer.exe /select,<path>` visibly, and opening a file uses `rundll32 url.dll,FileProtocolHandler` (no console flash).
 - The per-card terminal button reported success while no terminal appeared: `spawn(powershell.exe, …, { detached: true })` sets `DETACHED_PROCESS` on Windows, so the shell ran without a console window. It now tries `wt.exe -d <repo>` first, then a hidden PowerShell launcher that opens `powershell -NoExit` through `Start-Process`; a launcher that exits non-zero falls through to the next candidate. `wt.exe` is also no longer detected with `existsSync` — the WindowsApps app-execution alias is not a normal file.
 
+## [0.18.7] - 2026-11-25
+
+### Fixed
+
+- The panel API had no DSH access check: `/workaround-git/api/*` answered any
+  caller, so a web page open in the user's browser could read workspace paths
+  and drive git (`stage`, `commit`, `push`, `restore`) against the user's
+  repositories. Every request now passes `ctx.connection.requestRejection` —
+  the host's Host/Origin fence (DNS rebinding, cross-site calls) plus its
+  browser-auth cookie — before the path is even parsed. Refusals are `401`
+  (no browser session) or `403` (another origin), in the panel's own JSON error
+  shape. The gate fails closed: a host that exposes no `connection` service
+  answers `503` instead of serving git to an anonymous caller.
+- The prefix route now mounts only when both `webServer` and `connection`
+  exist (`ctx.inject(['webServer', 'connection'], …)`). A web server without a
+  fence means no panel, not an open one.
+
+Reported by **fksylsy** on [awesome-dsh-plugin#17040](https://github.com/fksylsy/awesome-dsh-plugin/pull/17040).
+
 ## [0.18.6] - 2026-11-25
 
 ### Changed

@@ -383,6 +383,8 @@ A repo with no entry in `messages` is skipped — never committed with someone e
 
 `root` is model-generated, and every operation runs `git` in that directory. It is therefore confined to the calling session's workspace: a `root` outside it is refused before any `git` process starts. A deliberate wider scan requires `allowOutsideRoot: true` in the plugin config.
 
+The panel API (`/workaround-git/api/*`) is fenced by `ctx.connection.requestRejection` before the path is even parsed: the host's Host/Origin check (which defeats DNS rebinding and cross-site requests) plus its browser-auth cookie. A caller without the running app's browser session gets `401`, one from another origin gets `403`, and a host that exposes no `connection` service gets `503` — the gate fails closed rather than serving git to an anonymous caller. The prefix route is mounted only when both `webServer` and `connection` exist, so a host with a web server but no fence gets no panel rather than an open one.
+
 Reads (`status`, `changes`) never write. `sync`, `commit`, and `push` accept `dryRun`; the sync preview still fetches, because a preview that cannot see upstream commits would report the wrong thing — it never integrates, resets, or writes to a working tree.
 
 ## How it works
