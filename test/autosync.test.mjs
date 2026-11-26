@@ -349,3 +349,27 @@ test('repos run in parallel waves, so one slow draft does not queue the others',
   // dominates; assert the property directly — the draft calls overlapped.
   assert.ok(maxInFlight >= 2, `drafts never overlapped (max ${maxInFlight} in flight)`);
 });
+
+test('a manual click takes over a running automatic job instead of competing', async () => {
+  const { dir, root } = makeRemoteRepo('takeover');
+  writeFileSync(join(dir, 'README.md'), 'base\nchanged\n');
+  let release;
+  const gate = new Promise((resolvePromise) => { release = resolvePromise; });
+  const ctx = fakeCtx(async () => {
+    await gate;
+    return 'test: takeover';
+  });
+
+  const automatic = startAutosync(ctx, [ref(root, dir)], { source: 'auto' });
+  assert.equal(automatic.status, 'running');
+  assert.equal(automatic.source, 'auto');
+
+  const manual = startAutosync(ctx, [ref(root, dir)], { source: 'manual' });
+  assert.equal(manual.id, automatic.id, 'the click joins the timer job');
+  assert.equal(manual.source, 'manual', 'the click owns the result now');
+
+  release();
+  const job = await runAutosync(ctx, [ref(root, dir)], { source: 'auto' });
+  assert.equal(job.id, automatic.id);
+  assert.equal(job.source, 'manual', 'an automatic caller never downgrades a manual job');
+});

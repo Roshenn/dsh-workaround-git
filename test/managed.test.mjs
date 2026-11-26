@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { mergeManagedSelection, readManaged, storePath, writeManaged } from '../lib/store.mjs';
+import { mergeManagedSelection, normalizeAutoSync, readManaged, storePath, writeAutoSync, writeManaged } from '../lib/store.mjs';
 import { filterHiddenRepos } from '../lib/state.mjs';
 
 async function tempHome(t) {
@@ -37,6 +37,7 @@ test('a v1 managed file reads as hiddenRepos: []', async (t) => {
   assert.deepEqual(managed.hiddenRepos, []);
   assert.equal(managed.workspaces.length, 1);
   assert.equal(managed.workspaces[0].id, 'old');
+  assert.deepEqual(managed.autoSync, { enabled: false, minutes: 15 }, 'periodic sync is opt-in');
 });
 
 test('writeManaged round-trips addedAt and hiddenRepos', async (t) => {
@@ -45,11 +46,38 @@ test('writeManaged round-trips addedAt and hiddenRepos', async (t) => {
     { id: 'a', path: 'C:\\work\\a', title: 'a', addedAt: '2026-01-02T03:04:05.000Z' },
   ], { hiddenRepos: ['C:\\work\\a\\repo', 'C:\\work\\a\\repo', '  '] });
   const raw = JSON.parse(await readFile(storePath(), 'utf8'));
-  assert.equal(raw.version, 2);
+  assert.equal(raw.version, 3);
   assert.deepEqual(raw.hiddenRepos, ['C:\\work\\a\\repo']);
   const managed = await readManaged();
   assert.equal(managed.workspaces[0].addedAt, '2026-01-02T03:04:05.000Z');
   assert.deepEqual(managed.hiddenRepos, ['C:\\work\\a\\repo']);
+  assert.deepEqual(managed.autoSync, { enabled: false, minutes: 15 });
+});
+
+test('autoSync round-trips and survives a workspace-only save', async (t) => {
+  await tempHome(t);
+  await writeManaged([{ id: 'a', path: 'C:\\work\\a', title: 'a' }], { autoSync: { enabled: true, minutes: 30 } });
+  assert.deepEqual((await readManaged()).autoSync, { enabled: true, minutes: 30 });
+
+  // The picker saves the workspace list without mentioning the schedule; that
+  // save must not switch periodic sync off.
+  await writeManaged([{ id: 'a', path: 'C:\\work\\a', title: 'a' }, { id: 'b', path: 'C:\\work\\b', title: 'b' }]);
+  assert.deepEqual((await readManaged()).autoSync, { enabled: true, minutes: 30 });
+  assert.equal((await readManaged()).workspaces.length, 2);
+
+  // writeAutoSync touches only the schedule.
+  await writeAutoSync({ enabled: false, minutes: 5 });
+  const managed = await readManaged();
+  assert.deepEqual(managed.autoSync, { enabled: false, minutes: 5 });
+  assert.equal(managed.workspaces.length, 2, 'the workspace list is preserved');
+});
+
+test('normalizeAutoSync falls back instead of scheduling an invisible interval', () => {
+  assert.deepEqual(normalizeAutoSync(undefined), { enabled: false, minutes: 15 });
+  assert.deepEqual(normalizeAutoSync({ enabled: 'true', minutes: 15 }), { enabled: false, minutes: 15 }, 'only a real boolean enables it');
+  assert.deepEqual(normalizeAutoSync({ enabled: true, minutes: 7 }), { enabled: true, minutes: 15 }, '7 is not an offered interval');
+  assert.deepEqual(normalizeAutoSync({ enabled: true, minutes: 60 }), { enabled: true, minutes: 60 });
+  assert.deepEqual(normalizeAutoSync('nope'), { enabled: false, minutes: 15 });
 });
 
 test('mergeManagedSelection keeps prior entries and validates only new ones', () => {

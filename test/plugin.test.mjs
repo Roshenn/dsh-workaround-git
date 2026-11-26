@@ -224,5 +224,17 @@ test('the panel route mounts only when both the web server and the fence exist',
   assert.equal(wired.routes[0].kind, 'prefix');
   assert.equal(wired.routes[0].path, '/workaround-git');
   assert.equal(typeof wired.routes[0].handler, 'function');
-  assert.equal(wired.disposers.length, 1, 'the route lives inside an effect so a reload removes it');
+  assert.equal(wired.disposers.length, 2, 'the route and the periodic timer each live inside an effect');
+  assert.deepEqual(
+    wired.disposers.map(([label]) => label),
+    ['dsh-workaround-git: periodic full sync', 'dsh-workaround-git: panel api'],
+    'a reload disposes the timer before the route',
+  );
+});
+
+test('a host without an effect scope keeps the tools but schedules nothing', () => {
+  // The headless ctx used by `mount()` has neither `effect` nor `on`; the plugin
+  // must still register its tools instead of throwing the mount away.
+  const tools = mount(ws.root);
+  assert.equal(tools.size, 8);
 });

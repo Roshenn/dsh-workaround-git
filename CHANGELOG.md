@@ -39,6 +39,40 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Open / "reveal in file manager" spawned with `windowsHide: true`, which also hid the Explorer window the user was supposed to see — the process started and exited normally, so the panel reported success while nothing appeared. Windows reveal now launches `explorer.exe /select,<path>` visibly, and opening a file uses `rundll32 url.dll,FileProtocolHandler` (no console flash).
 - The per-card terminal button reported success while no terminal appeared: `spawn(powershell.exe, …, { detached: true })` sets `DETACHED_PROCESS` on Windows, so the shell ran without a console window. It now tries `wt.exe -d <repo>` first, then a hidden PowerShell launcher that opens `powershell -NoExit` through `Start-Process`; a launcher that exits non-zero falls through to the next candidate. `wt.exe` is also no longer detected with `existsSync` — the WindowsApps app-execution alias is not a normal file.
 
+## [0.19.0] - 2026-11-26
+
+### Added
+
+- **Periodic full sync (host half).** `lib/autosync-schedule.mjs` repeats the
+  完全同步 job on a timer that lives on the host, so it keeps running while the
+  panel is closed. Off by default; intervals 5 / 15 / 30 / 60 minutes; the
+  setting lives in `managed.json` (schema v3) next to the workspace list.
+  - An idle workspace costs nothing: every tick probes the repositories first
+    and records `skipped-idle` without fetching, drafting or committing when
+    they are all clean and level with their upstream.
+  - Three consecutive failing ticks (a failed row, `no-message`, or a thrown
+    error) switch the schedule off and persist `enabled: false` with the reason,
+    instead of repainting the same error every few minutes.
+  - The next timer is armed only after a run finishes, so a slow workspace
+    cannot queue a second run; a tick that is already in flight is refused.
+- `POST /api/autosync-config` (`{ enabled, minutes }`) writes the setting and
+  re-arms the live timer without a restart; `GET /api/autosync-config` and the
+  `/api/state` payload now carry `autoSync` (`enabled`, `minutes`, `lastRun`,
+  `nextRunAt`, `pausedReason`, `running`).
+- `/api/autosync` jobs record `source: 'manual' | 'auto'`; a click that lands on
+  a running automatic job takes it over, so the two entry points never compete
+  for the same repositories.
+- `test/autosync-schedule.test.mjs` (11 cases with an injected clock, timer and
+  pipeline), `autoSync` coverage in `test/managed.test.mjs`, and a takeover case
+  in `test/autosync.test.mjs`; `scripts/smoke-panel.mjs` walks the new route.
+
+### Changed
+
+- `readManaged()` returns `autoSync`; `writeManaged()` keeps the stored setting
+  when the caller does not pass one, so saving the workspace list cannot switch
+  periodic sync off. Store schema v2 → v3; an older build reading v3 ignores the
+  field, so a downgrade is harmless.
+
 ## [0.18.8] - 2026-11-25
 
 ### Changed

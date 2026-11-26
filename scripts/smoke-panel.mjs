@@ -85,7 +85,29 @@ const ctx = {
   },
 };
 
-const server = createServer(createApiHandler(ctx));
+/**
+ * Stand-in for the host scheduler: records `reconfigure` so the smoke can prove
+ * a settings POST re-arms the timer immediately, and answers `state()` with the
+ * shape the panel reads.
+ */
+const scheduleCalls = { reconfigure: 0 };
+const scheduleStub = {
+  state: () => ({
+    enabled: true,
+    minutes: 30,
+    lastRun: { at: Date.now() - 60_000, outcome: 'skipped-idle', total: 2, okCount: 0, skippedCount: 0, failedCount: 0, elapsedMs: 0, message: '全部仓库干净且与远端一致' },
+    nextRunAt: Date.now() + 30 * 60_000,
+    pausedReason: null,
+    failures: 0,
+    running: false,
+  }),
+  async reconfigure() {
+    scheduleCalls.reconfigure += 1;
+    return scheduleStub.state();
+  },
+};
+
+const server = createServer(createApiHandler(ctx, { schedule: scheduleStub }));
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const base = `http://127.0.0.1:${server.address().port}/workaround-git/api`;
 
@@ -350,6 +372,34 @@ try {
     missingJob = error.message;
   }
   check('an unknown autosync job is a 404', missingJob !== null && /no sync job/.test(missingJob), missingJob ?? 'no error');
+
+  // ── periodic full sync setting ────────────────────────────────────────────
+  // The gear popover writes one setting and the host applies it to the live
+  // timer; a mismatch would leave the panel showing an interval the scheduler
+  // never uses, so the round trip is checked through `/state` and `/managed`.
+  const configDefault = await api('GET', '/autosync-config');
+  check('autosync-config defaults to off', configDefault.enabled === false && configDefault.minutes === 15, JSON.stringify(configDefault));
+
+  const configOn = await api('POST', '/autosync-config', { enabled: true, minutes: 30 });
+  check('autosync-config stores the chosen interval', configOn.enabled === true && configOn.minutes === 30, JSON.stringify(configOn));
+  check('autosync-config applies it to the running scheduler', scheduleCalls.reconfigure === 1, String(scheduleCalls.reconfigure));
+  check('a settings save reports the last automatic run', configOn.lastRun?.outcome === 'skipped-idle', JSON.stringify(configOn.lastRun));
+
+  state = await api('GET', '/state');
+  check('state carries the periodic-sync block', state.autoSync?.enabled === true && state.autoSync?.minutes === 30, JSON.stringify(state.autoSync));
+  const managedAfterConfig = await api('GET', '/managed');
+  check('a settings save keeps the managed workspace list', managedAfterConfig.workspaces.length > 0, String(managedAfterConfig.workspaces?.length));
+
+  const configOff = await api('POST', '/autosync-config', { enabled: false });
+  check('turning it off keeps the interval', configOff.enabled === false && configOff.minutes === 30, JSON.stringify(configOff));
+
+  let badMinutes = null;
+  try {
+    await api('POST', '/autosync-config', { minutes: 7 });
+  } catch (error) {
+    badMinutes = error.message;
+  }
+  check('an interval outside 5/15/30/60 is refused', badMinutes !== null && /5, 15, 30, 60/.test(badMinutes), badMinutes ?? 'no error');
 
   // ── conflict lane ─────────────────────────────────────────────────────────
   const baseBranch = repoRow.branch;
