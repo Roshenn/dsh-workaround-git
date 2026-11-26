@@ -114,7 +114,8 @@ and a main-area page (`main`). First open lists every workspace dsh knows with
 its git state — `git` (the path is inside a work tree: a repo root or a module
 directory of one), `contains` (repos live below it), or `none` — and asks which
 ones to manage. The choice is stored in
-`$DSH_HOME/workaround-git/managed.json`; nothing else is persisted.
+`$DSH_HOME/workaround-git/managed.json`, next to the periodic-sync setting;
+neither ever touches a repository.
 
 A managed workspace is the unit of **management**; the cards are the
 **repositories** under it. A workspace classified `contains` expands into one
@@ -205,6 +206,19 @@ Each card follows VS Code's source-control layout:
   the per-repo elapsed time once it settles. Card actions are dimmed while its
   repo is in flight, and the hover title names the stage timings in milliseconds.
   The result line reports synced / skipped / failed counts and total seconds.
+- **Periodic full sync**: the clock button right of 完全同步 opens a popover with
+  one switch and a 5 / 15 / 30 / 60 minute interval, stored in `managed.json`
+  (schema v3) and applied without a restart. The timer lives on the host, so it
+  keeps running while the panel is closed and stops when DSH exits; it stays off
+  until the user switches it on. Each tick probes first and does nothing on an
+  idle workspace — no fetch, no draft, no commit. When a repository does have
+  work, the tick runs the same pipeline as the button, including a model-drafted
+  commit and a push, so switching it on means trusting that pipeline with nobody
+  reading the message. Three consecutive failing
+  ticks switch the schedule off, with the reason shown in the popover. A tick
+  never overlaps another run (the next timer is armed only after the previous run
+  finished), and clicking 完全同步 during an automatic run takes that job over
+  instead of starting a second one.
 - **Cards per screen**: 管理工作区 starts with a 显示设置 row whose
   `默认每屏显示项目数` selector picks 1–8 cards (default 4); the choice is
   remembered in `localStorage` (`wg-columns`) and applied immediately, while a
@@ -272,7 +286,7 @@ The browser half talks to one prefix route, `/workaround-git/api`:
 | GET | `/api/workspaces` | every workspace with its git state (`?refresh=1` bypasses the 60s cache) |
 | GET/POST | `/api/managed` | read / merge the managed list (returns `hiddenRepos`) |
 | POST | `/api/hidden-repos` | hide or restore one card: `{workspaceId, repo, hidden: true}` / `{path, hidden: false}` |
-| GET | `/api/state` | per-repo status with grouped staged / changes / conflicts |
+| GET | `/api/state` | per-repo status with grouped staged / changes / conflicts, plus the `autoSync` block |
 | POST | `/api/repo-state` | one card's state (same row shape as `/api/state`), used to refresh a single card after an action |
 | POST | `/api/stage` | stage everything, or the listed `paths` |
 | POST | `/api/unstage` | unstage everything, or the listed `paths` |
@@ -283,6 +297,8 @@ The browser half talks to one prefix route, `/workaround-git/api`:
 | POST | `/api/perf` | save one panel measurement as `$DSH_HOME/workaround-git/perf-report.json` (diagnostics; never touches a repository) |
 | POST | `/api/autosync` | start a full sync; returns `{ jobId, total, reusedFetch }` immediately |
 | GET | `/api/autosync/<id>` | per-repo, per-stage progress for that job (poll it) |
+| GET | `/api/autosync-config` | the periodic-sync setting plus the live scheduler state (`lastRun`, `nextRunAt`, `pausedReason`) |
+| POST | `/api/autosync-config` | `{ enabled, minutes }` — persists in `managed.json` and re-arms the timer immediately |
 | POST | `/api/open` | open a file, or reveal it in the file manager |
 | POST | `/api/terminal` | open an interactive terminal at the repository directory |
 | POST | `/api/diff` | unified diff for one file |

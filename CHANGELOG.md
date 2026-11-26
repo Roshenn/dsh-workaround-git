@@ -39,6 +39,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Open / "reveal in file manager" spawned with `windowsHide: true`, which also hid the Explorer window the user was supposed to see — the process started and exited normally, so the panel reported success while nothing appeared. Windows reveal now launches `explorer.exe /select,<path>` visibly, and opening a file uses `rundll32 url.dll,FileProtocolHandler` (no console flash).
 - The per-card terminal button reported success while no terminal appeared: `spawn(powershell.exe, …, { detached: true })` sets `DETACHED_PROCESS` on Windows, so the shell ran without a console window. It now tries `wt.exe -d <repo>` first, then a hidden PowerShell launcher that opens `powershell -NoExit` through `Start-Process`; a launcher that exits non-zero falls through to the next candidate. `wt.exe` is also no longer detected with `existsSync` — the WindowsApps app-execution alias is not a normal file.
 
+## [0.20.1] - 2026-11-26
+
+### Changed
+
+- README documents periodic full sync: where the setting lives, that the timer
+  runs on the host and stops with DSH, that an idle workspace costs nothing,
+  that a tick drafts and pushes unattended when there is work, and that three
+  failing ticks switch it off. The API table lists `/api/autosync-config`, and
+  `/api/state` is documented as carrying the `autoSync` block.
+
 ## [0.20.0] - 2026-11-26
 
 ### Added
