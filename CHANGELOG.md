@@ -39,6 +39,23 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Open / "reveal in file manager" spawned with `windowsHide: true`, which also hid the Explorer window the user was supposed to see — the process started and exited normally, so the panel reported success while nothing appeared. Windows reveal now launches `explorer.exe /select,<path>` visibly, and opening a file uses `rundll32 url.dll,FileProtocolHandler` (no console flash).
 - The per-card terminal button reported success while no terminal appeared: `spawn(powershell.exe, …, { detached: true })` sets `DETACHED_PROCESS` on Windows, so the shell ran without a console window. It now tries `wt.exe -d <repo>` first, then a hidden PowerShell launcher that opens `powershell -NoExit` through `Start-Process`; a launcher that exits non-zero falls through to the next candidate. `wt.exe` is also no longer detected with `existsSync` — the WindowsApps app-execution alias is not a normal file.
 
+## [0.20.5] - 2026-11-27
+
+### Fixed
+
+- Toggling the sidebar made the whole workbench jump: at the window edge the
+  header reserved a 46 px band for the macOS window controls, so the expanded and
+  collapsed states had different header heights and everything below moved by one
+  row. The band is gone. The toolbar is one fixed row now: controls that no longer
+  fit fold into a `⋯` menu (最近更新 / 性能 / 管理工作区 first, then the two counter
+  chips), and a bar that would still wrap steps one density level down by itself.
+  Density is seeded from the **window** width, never the pane width, so both
+  sidebar states render the same toolbar and the workbench below never moves.
+- The wrapped action row that used to land under the window controls when the
+  page started at the window origin is gone with the wrapping: the single-row
+  toolbar keeps its first control clear of the traffic lights, so the old 46 px
+  inset workaround is no longer needed.
+
 ## [0.20.4] - 2026-11-27
 
 ### Fixed
