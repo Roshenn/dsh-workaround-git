@@ -39,6 +39,30 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Open / "reveal in file manager" spawned with `windowsHide: true`, which also hid the Explorer window the user was supposed to see — the process started and exited normally, so the panel reported success while nothing appeared. Windows reveal now launches `explorer.exe /select,<path>` visibly, and opening a file uses `rundll32 url.dll,FileProtocolHandler` (no console flash).
 - The per-card terminal button reported success while no terminal appeared: `spawn(powershell.exe, …, { detached: true })` sets `DETACHED_PROCESS` on Windows, so the shell ran without a console window. It now tries `wt.exe -d <repo>` first, then a hidden PowerShell launcher that opens `powershell -NoExit` through `Start-Process`; a launcher that exits non-zero falls through to the next candidate. `wt.exe` is also no longer detected with `existsSync` — the WindowsApps app-execution alias is not a normal file.
 
+## [0.20.2] - 2026-11-27
+
+### Fixed
+
+- The panel header no longer draws a page title in the window's top-left corner,
+  where the desktop shell draws the macOS traffic lights and its own window
+  buttons: with the sidebar collapsed the page starts at the window origin, so
+  the first two characters of 「工作区 Git」 sat underneath the traffic lights.
+  The header is now an action bar that keeps to the right, and the heading stays
+  in the accessibility tree as `h1.wg-sr-only`.
+- Cards size to their content instead of stretching to the pane height. A clean
+  repository used to render roughly 80% blank below its commit row; it now
+  collapses to the commit box plus a compact 「没有未提交的更改」 block, and a
+  long change list scrolls inside the card (capped at `min(46vh, 420px)`) so the
+  strip no longer clips a card taller than the pane.
+- A disabled commit split button looked like a washed-out enabled one: the
+  `opacity: .45` primary left white text on a light periwinkle fill (about
+  1.9:1), while the caret next to it stayed saturated. Disabled now renders as a
+  ghost primary with a muted caret, and the tooltip / `aria-label` name what
+  unlocks it (type a message, wait for the running action, or wait for the
+  draft).
+- The ✦ draft button was 22×22 px, below the 24×24 target; it is now 28×28 and
+  the message box reserves room for it.
+
 ## [0.20.1] - 2026-11-26
 
 ### Changed

@@ -138,17 +138,27 @@ index is shared with the whole repository). Managing both the repository root an
 a module inside it is allowed and yields two cards, one per scope; the same
 repository reached twice by different workspaces still renders once.
 
+The page header is an action bar, not a title bar: the panel never draws its own
+page title, because the desktop shell already owns the window's top-left corner
+(the macOS traffic lights sit at x=16–68 px and the shell's own window buttons
+follow them). The heading stays in the accessibility tree as `h1.wg-sr-only`,
+and the action row keeps to the right, so nothing is drawn under the window
+controls even when the sidebar is collapsed and the page starts at the window
+origin.
+
 The workbench is one horizontal strip of vertical cards — one card per
 repository, never wrapping to a second row. Four cards are visible on a wide
 pane (three, two or one as it narrows); when more repositories are managed the
 strip scrolls sideways with the wheel, a trackpad, or the ‹ › buttons that
-appear at the edges. Cards fill the pane when fewer than four exist, and the
-card body stretches to the pane height. Every card keeps the same block order —
-repository header (name, branch, origin URL), commit box, a flexible change
-area (min 140px) that fills the leftover height, status line — so the commit
-box, the staged section, the changes section and the buttons of a row share one
-horizontal line. The strip is the only view — there is no list mode to switch
-to, so the cards never reflow into a second layout.
+appear at the edges. Cards size to their content and sit at the top of the
+strip: a clean repository collapses to its commit box plus a compact
+「没有未提交的更改」 block, and a long change list scrolls inside the card
+(capped at `min(46vh, 420px)`) instead of stretching the card to the pane. Every
+card keeps the same block order — repository header (name, branch, origin URL),
+commit box, change area, status line — so the commit box, the staged section,
+the changes section and the buttons of a row still share one horizontal line.
+The strip is the only view — there is no list mode to switch to, so the cards
+never reflow into a second layout.
 
 Each card follows VS Code's source-control layout:
 
