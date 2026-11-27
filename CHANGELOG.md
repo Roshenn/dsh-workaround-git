@@ -39,6 +39,25 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Open / "reveal in file manager" spawned with `windowsHide: true`, which also hid the Explorer window the user was supposed to see — the process started and exited normally, so the panel reported success while nothing appeared. Windows reveal now launches `explorer.exe /select,<path>` visibly, and opening a file uses `rundll32 url.dll,FileProtocolHandler` (no console flash).
 - The per-card terminal button reported success while no terminal appeared: `spawn(powershell.exe, …, { detached: true })` sets `DETACHED_PROCESS` on Windows, so the shell ran without a console window. It now tries `wt.exe -d <repo>` first, then a hidden PowerShell launcher that opens `powershell -NoExit` through `Start-Process`; a launcher that exits non-zero falls through to the next candidate. `wt.exe` is also no longer detected with `existsSync` — the WindowsApps app-execution alias is not a normal file.
 
+## [0.21.0] - 2026-11-27
+
+### Added
+
+- Detail pane under the card board, so the workbench no longer ends in dead
+  space: with no selection it summarizes the workspace (repository count, what
+  needs attention, last refresh) and lists the repositories with uncommitted
+  work, unpulled commits or a merge in progress; clicking a row or a card header
+  opens that repository's path, workspace, branch, remote, last commit,
+  ahead/behind and grouped change list, with a `返回汇总` control to close it.
+  The pane is read-only on purpose: every write stays on the card, so it cannot
+  start an action the user did not see.
+
+### Changed
+
+- Cards stretch to the taller board (about 55% of the workbench) with the change
+  list scrolling inside and the clean state centered, instead of sitting at
+  their content height and leaving the lower half of the panel empty.
+
 ## [0.20.5] - 2026-11-27
 
 ### Fixed

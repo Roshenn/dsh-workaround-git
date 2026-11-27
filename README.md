@@ -148,19 +148,27 @@ sidebar cannot push the workbench down. Controls that no longer fit fold into a
 density level is chosen from the **window** width rather than the pane width, so
 both sidebar states render the same toolbar with the same height.
 
-The workbench is one horizontal strip of vertical cards — one card per
-repository, never wrapping to a second row. Four cards are visible on a wide
-pane (three, two or one as it narrows); when more repositories are managed the
-strip scrolls sideways with the wheel, a trackpad, or the ‹ › buttons that
-appear at the edges. Cards size to their content and sit at the top of the
-strip: a clean repository collapses to its commit box plus a compact
-「没有未提交的更改」 block, and a long change list scrolls inside the card
-(capped at `min(46vh, 420px)`) instead of stretching the card to the pane. Every
-card keeps the same block order — repository header (name, branch, origin URL),
-commit box, change area, status line — so the commit box, the staged section,
-the changes section and the buttons of a row still share one horizontal line.
-The strip is the only view — there is no list mode to switch to, so the cards
-never reflow into a second layout.
+The workbench is split in two: a card board on top and a detail pane below it.
+
+The board is one horizontal strip of vertical cards — one card per repository,
+never wrapping to a second row. Four cards are visible on a wide pane (three,
+two or one as it narrows); when more repositories are managed the strip scrolls
+sideways with the wheel, a trackpad, or the ‹ › buttons that appear at the
+edges. Cards stretch to the board height (about 55% of the workbench): a clean
+repository keeps the commit box and centers 「没有未提交的更改」 in the leftover
+space, and a long change list scrolls inside the card. Every card keeps the same
+block order — repository header (name, branch, origin URL), commit box, change
+area, status line — so the commit box, the staged section, the changes section
+and the buttons of a row share one horizontal line. The strip is the only card
+view — there is no list mode to switch to.
+
+The detail pane fills the space under the board. With nothing selected it shows
+the workspace summary (repository count, what needs attention, last refresh) and
+lists the repositories with uncommitted work, unpulled commits or a merge in
+progress; clicking one opens it. Clicking a card header selects that repository
+and the pane shows its path, workspace, branch, remote, last commit,
+ahead/behind and grouped change list. The pane is read-only: every write stays
+on the card, so the detail view can never start an action the user did not see.
 
 Each card follows VS Code's source-control layout:
 
