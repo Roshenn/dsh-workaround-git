@@ -39,6 +39,26 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Open / "reveal in file manager" spawned with `windowsHide: true`, which also hid the Explorer window the user was supposed to see — the process started and exited normally, so the panel reported success while nothing appeared. Windows reveal now launches `explorer.exe /select,<path>` visibly, and opening a file uses `rundll32 url.dll,FileProtocolHandler` (no console flash).
 - The per-card terminal button reported success while no terminal appeared: `spawn(powershell.exe, …, { detached: true })` sets `DETACHED_PROCESS` on Windows, so the shell ran without a console window. It now tries `wt.exe -d <repo>` first, then a hidden PowerShell launcher that opens `powershell -NoExit` through `Start-Process`; a launcher that exits non-zero falls through to the next candidate. `wt.exe` is also no longer detected with `existsSync` — the WindowsApps app-execution alias is not a normal file.
 
+## [0.20.4] - 2026-11-27
+
+### Fixed
+
+- The strip's wheel handler turned every mostly-vertical wheel gesture into
+  horizontal strip scroll, so the now-scrollable change list and the commit
+  message box could not be wheel-scrolled with a trackpad or mouse wheel; the
+  handler now yields to a nested scroll area (`.wg-files`, `.wg-msg`) and to the
+  strip's own vertical overflow.
+- The picker phase's empty header collapsed to 24 px, which put its bottom border
+  inside the macOS traffic-light band when the page starts at the window origin;
+  the header now keeps a 53 px minimum in every phase.
+- The loading skeleton still drew full-pane cards before the real cards (now
+  content-height) arrived, which made the first paint jump; the skeleton follows
+  the compact card height.
+- The disabled commit reason was mouse-only: both halves are `disabled`, so Tab
+  skips them and the tooltip never reaches keyboard/AT users. While a draft is
+  running or another action is busy, the message box's accessible name now
+  carries the same reason.
+
 ## [0.20.3] - 2026-11-27
 
 ### Fixed
