@@ -144,7 +144,10 @@ page title, because the desktop shell already owns the window's top-left corner
 follow them). The heading stays in the accessibility tree as `h1.wg-sr-only`,
 and the action row keeps to the right, so nothing is drawn under the window
 controls even when the sidebar is collapsed and the page starts at the window
-origin.
+origin. When the page does start at the window origin (root left offset 0 on
+darwin, marked as `data-window-edge="1"`) the header also reserves a 46 px top
+band, so a wrapped action row at 720 px still starts below the window controls
+instead of underneath them.
 
 The workbench is one horizontal strip of vertical cards — one card per
 repository, never wrapping to a second row. Four cards are visible on a wide

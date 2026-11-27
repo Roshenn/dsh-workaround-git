@@ -39,6 +39,20 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Open / "reveal in file manager" spawned with `windowsHide: true`, which also hid the Explorer window the user was supposed to see — the process started and exited normally, so the panel reported success while nothing appeared. Windows reveal now launches `explorer.exe /select,<path>` visibly, and opening a file uses `rundll32 url.dll,FileProtocolHandler` (no console flash).
 - The per-card terminal button reported success while no terminal appeared: `spawn(powershell.exe, …, { detached: true })` sets `DETACHED_PROCESS` on Windows, so the shell ran without a console window. It now tries `wt.exe -d <repo>` first, then a hidden PowerShell launcher that opens `powershell -NoExit` through `Start-Process`; a launcher that exits non-zero falls through to the next candidate. `wt.exe` is also no longer detected with `existsSync` — the WindowsApps app-execution alias is not a normal file.
 
+## [0.20.3] - 2026-11-27
+
+### Fixed
+
+- At narrow widths the wrapped action row still landed under the desktop window
+  controls: with the sidebar collapsed and a 720 px page, the status chips started
+  at the header's `padding: 12px 20px` origin, where the macOS traffic lights
+  (x 16–68, y 20–32) and the shell's ▯ / ⊕ buttons float. The page now marks the
+  window-edge state (`data-window-edge="1"`, measured from the root's left offset
+  on darwin) and the header reserves a 46 px top band, so the action bar stays
+  clear of the controls at 720 px as well as 1280 px.
+- 管理工作区 lost its screen name when the page title left the header; the picker
+  now renders its own `管理工作区` heading above the display-settings card.
+
 ## [0.20.2] - 2026-11-27
 
 ### Fixed
