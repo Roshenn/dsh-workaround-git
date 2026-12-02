@@ -1,11 +1,11 @@
 /**
  * Draft reasoning effort: a commit message is a short, format-constrained
- * output, so the AI draft runs at `low` even when the session model sits at
- * `max`. The effort is capability-checked first, because dsh rejects an
- * explicit unsupported effort before provider I/O instead of clamping it, and
- * a provider can still reject an advertised effort at its endpoint (the
- * enrigin route does that for `off`). In that case the draft retries once at
- * the inherited effort instead of failing.
+ * output, so the AI draft runs at `off` (no thinking) even when the session
+ * model sits at `max`. The effort is capability-checked first, because dsh
+ * rejects an explicit unsupported effort before provider I/O instead of
+ * clamping it, and a provider can still reject an advertised effort at its
+ * endpoint. In that case the draft retries once at the inherited effort
+ * instead of failing.
  *
  * Every case runs against a throwaway repo with one uncommitted change; the
  * model is a fake `llm` service, so no provider is called.
@@ -79,16 +79,16 @@ function fakeCtx({ model, selection = { provider: 'fake', model, reasoningEffort
   };
 }
 
-test('drafts run at low even when the session default is max', async () => {
-  const ctx = fakeCtx({ model: 'low-model', efforts: ['low', 'high', 'max'] });
+test('drafts run at off even when the session default is max', async () => {
+  const ctx = fakeCtx({ model: 'off-model', efforts: ['off', 'high', 'max'] });
   const result = await suggestMessage(ctx, makeRepo(), {});
   assert.equal(result.ok, true);
   assert.equal(ctx.calls.length, 1);
-  assert.equal(ctx.calls[0].reasoningEffort, 'low');
+  assert.equal(ctx.calls[0].reasoningEffort, 'off');
 });
 
-test('a model that does not advertise low keeps the inherited effort', async () => {
-  const ctx = fakeCtx({ model: 'no-low-model', efforts: ['high', 'max'] });
+test('a model that does not advertise off keeps the inherited effort', async () => {
+  const ctx = fakeCtx({ model: 'no-off-model', efforts: ['high', 'max'] });
   const result = await suggestMessage(ctx, makeRepo(), {});
   assert.equal(result.ok, true);
   assert.equal(ctx.calls[0].reasoningEffort, 'max');
@@ -108,32 +108,32 @@ test('an unreachable capability probe keeps the inherited effort and still draft
   assert.equal(ctx.calls[0].reasoningEffort, 'max');
 });
 
-test('a selection without an effort still drafts at low', async () => {
+test('a selection without an effort still drafts at off', async () => {
   const ctx = fakeCtx({
     model: 'fallback-model',
     selection: { provider: 'fake', model: 'fallback-model' },
-    efforts: ['low'],
+    efforts: ['off'],
   });
   const result = await suggestMessage(ctx, makeRepo(), {});
   assert.equal(result.ok, true);
-  assert.equal(ctx.calls[0].reasoningEffort, 'low');
+  assert.equal(ctx.calls[0].reasoningEffort, 'off');
 });
 
 test('a rejected cheap effort retries once at the inherited effort, then remembers it', async () => {
-  const ctx = fakeCtx({ model: 'retry-model', efforts: ['low', 'high', 'max'], outcomes: ['error', 'text'] });
+  const ctx = fakeCtx({ model: 'retry-model', efforts: ['off', 'high', 'max'], outcomes: ['error', 'text'] });
   const repo = makeRepo();
   const first = await suggestMessage(ctx, repo, {});
   assert.equal(first.ok, true);
-  assert.deepEqual(ctx.calls.map((call) => call.reasoningEffort), ['low', 'max']);
+  assert.deepEqual(ctx.calls.map((call) => call.reasoningEffort), ['off', 'max']);
 
   // The winning effort is cached: the next draft skips the rejected one.
   const second = await suggestMessage(ctx, repo, {});
   assert.equal(second.ok, true);
-  assert.deepEqual(ctx.calls.map((call) => call.reasoningEffort), ['low', 'max', 'max']);
+  assert.deepEqual(ctx.calls.map((call) => call.reasoningEffort), ['off', 'max', 'max']);
 });
 
 test('a draft that fails at every effort names the provider failure', async () => {
-  const ctx = fakeCtx({ model: 'both-fail-model', efforts: ['low', 'max'], outcomes: ['error'] });
+  const ctx = fakeCtx({ model: 'both-fail-model', efforts: ['off', 'max'], outcomes: ['error'] });
   const result = await suggestMessage(ctx, makeRepo(), {});
   assert.equal(result.ok, false);
   assert.equal(result.error.code, 'llm-output');
