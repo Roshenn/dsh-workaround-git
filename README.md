@@ -230,15 +230,33 @@ Each card follows VS Code's source-control layout:
   one switch and a 5 / 15 / 30 / 60 minute interval, stored in `managed.json`
   (schema v3) and applied without a restart. The timer lives on the host, so it
   keeps running while the panel is closed and stops when DSH exits; it stays off
-  until the user switches it on. Each tick probes first and does nothing on an
-  idle workspace — no fetch, no draft, no commit. When a repository does have
-  work, the tick runs the same pipeline as the button, including a model-drafted
-  commit and a push, so switching it on means trusting that pipeline with nobody
-  reading the message. Three consecutive failing
-  ticks switch the schedule off, with the reason shown in the popover. A tick
-  never overlaps another run (the next timer is armed only after the previous run
-  finished), and clicking 完全同步 during an automatic run takes that job over
-  instead of starting a second one.
+  until the user switches it on. **Every tick fetches every managed repository
+  first** (six at a time, 30 s timeout), so an upstream commit is noticed even
+  when the local work trees are clean — without that fetch "level with upstream"
+  only meant "level with the last fetch", and the tick answered `skipped-idle`
+  forever while the remote moved on. After the fetch a repository is synced when
+  it has local work, local-only commits or commits to pull; a workspace that is
+  genuinely idle still costs no model call and no commit. When a repository does
+  have work, the tick runs the same pipeline as the button, including a
+  model-drafted commit and a push, so switching it on means trusting that
+  pipeline with nobody reading the message.
+  - **Deadline, not delay.** `lastRun`, `nextRunAt` and the failure count are
+    persisted in `$DSH_HOME/workaround-git/autosync-state.json`, so the popover
+    still reports the real last automatic run after a restart. A deadline that
+    passed while the host was down catches up within ~2 s of the next start, and
+    a one-minute wall-clock heartbeat replaces a timer the OS throttled or sleep
+    skipped. The next run is still armed only after the previous one finished, and
+    clicking 完全同步 during an automatic run takes that job over.
+  - **Failures back off, they do not switch the feature off.** A failed fetch is
+    transient: it is reported in the last-run line and the next tick tries again,
+    and a partial fetch lets the pipeline fetch for itself. Consecutive *pipeline*
+    failures (including a model outage) stretch the interval ×4, capped at four
+    hours, and show the reason in the popover; one success returns to the chosen
+    interval. The switch stays on until the user turns it off.
+  - **One implementation.** The tick passes `skipFetch` because it already
+    fetched, so the pipeline does not pay for the network twice; references are
+    deduped by repository, so a workspace that contains another managed
+    repository cannot fetch or sync it twice.
 - **Cards per screen**: 管理工作区 starts with a 显示设置 row whose
   `默认每屏显示项目数` selector picks 1–8 cards (default 4); the choice is
   remembered in `localStorage` (`wg-columns`) and applied immediately, while a

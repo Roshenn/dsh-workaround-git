@@ -373,3 +373,19 @@ test('a manual click takes over a running automatic job instead of competing', a
   assert.equal(job.id, automatic.id);
   assert.equal(job.source, 'manual', 'an automatic caller never downgrades a manual job');
 });
+
+test('skipFetch marks wave 1 reused even outside the 15 s window the scheduler already paid for', async () => {
+  const { dir, root } = makeRemoteRepo('skip-fetch');
+  // No noteRemoteFetch() here on purpose: the periodic scheduler fetched for
+  // this run itself, so the pipeline must trust the flag, not the timestamp.
+  noteRemoteFetch(0);
+
+  const job = await runAutosync(fakeCtx(), [ref(root, dir)], { skipFetch: true });
+  const row = job.rows[0];
+
+  assert.equal(job.reusedFetch, true);
+  assert.equal(row.reused, true);
+  assert.equal(row.ms.fetch, 0, 'no second network round trip');
+  assert.equal(row.steps.fetch, 'done');
+  assert.equal(job.status, 'done');
+});

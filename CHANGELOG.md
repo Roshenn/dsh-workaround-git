@@ -39,6 +39,49 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Open / "reveal in file manager" spawned with `windowsHide: true`, which also hid the Explorer window the user was supposed to see — the process started and exited normally, so the panel reported success while nothing appeared. Windows reveal now launches `explorer.exe /select,<path>` visibly, and opening a file uses `rundll32 url.dll,FileProtocolHandler` (no console flash).
 - The per-card terminal button reported success while no terminal appeared: `spawn(powershell.exe, …, { detached: true })` sets `DETACHED_PROCESS` on Windows, so the shell ran without a console window. It now tries `wt.exe -d <repo>` first, then a hidden PowerShell launcher that opens `powershell -NoExit` through `Start-Process`; a launcher that exits non-zero falls through to the next candidate. `wt.exe` is also no longer detected with `existsSync` — the WindowsApps app-execution alias is not a normal file.
 
+## [0.22.0] - 2026-12-07
+
+### Added
+
+- **Periodic full sync now fetches the remote before it decides anything.** Every
+  tick fetches all managed repositories (six at a time, 30 s timeout) and then
+  syncs whatever has local work, local-only commits or commits to pull. A clean
+  repository used to be invisible to the tick — `refsWithWork` only read the
+  last known `ahead/behind`, so an upstream commit could never be noticed and
+  the tick reported `skipped-idle` forever. That is what "periodic sync does not
+  run in the background" looked like. The tick passes `skipFetch: true` to the
+  pipeline, so the network is paid for once per run.
+- `lib/autosync-state.mjs`: `lastRun`, `nextRunAt` and the failure count persist
+  in `$DSH_HOME/workaround-git/autosync-state.json` (atomic write, deliberately
+  separate from `managed.json`). The popover reports the real last automatic run
+  after a host restart instead of 「还没有跑过自动同步」.
+- **Catch-up and heartbeat.** `start()` keeps a persisted deadline that is still
+  in the future and runs almost at once (≈2 s) when it already passed; a
+  one-minute wall-clock heartbeat replaces an overdue timer that background
+  throttling or sleep never fired. The next run is still armed only after the
+  previous one finished, and a manual `tick()` while one is in flight is refused.
+- `test/autosync-schedule.test.mjs`: 18 cases covering remote-first ticks,
+  catch-up, the heartbeat, persisted state and the new failure policy.
+
+### Changed
+
+- **Repeated failures back off instead of switching the schedule off.** A failed
+  fetch is transient and never counted (the next tick simply tries again, and a
+  partial fetch lets the pipeline fetch for itself); consecutive *pipeline*
+  failures stretch the interval ×4, capped at four hours, and show the reason in
+  the popover. One success returns to the configured interval. Previously three
+  failing ticks wrote `enabled: false`, so an offline period or a model outage
+  silently killed a feature the user had turned on.
+- The scheduler dedupes managed references by repository before fetching and
+  running, so a workspace that also contains another managed repository cannot
+  sync the same repository twice.
+- `createSchedule` no longer writes settings (the `saveSettings` dependency is
+  gone): it owns only its own bookkeeping file, and the panel stays the only
+  writer of `managed.json`.
+- `startAutosync` accepts `skipFetch` for a caller that already fetched this run
+  (`runAutosync` passes options through), and `dedupeRefs` is exported from
+  `lib/api.mjs` for the scheduler.
+
 ## [0.21.1] - 2026-12-02
 
 ### Changed
