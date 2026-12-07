@@ -202,6 +202,21 @@ try {
   check('state reports the branch', repoRow?.branch === 'main' || repoRow?.branch === 'master', repoRow?.branch);
   check('state reports the origin remote', repoRow?.remote?.name === 'origin' && repoRow?.remote?.url === bare, JSON.stringify(repoRow?.remote));
 
+  // The entry read is cached stale-while-revalidate: the cold read stamps
+  // `generatedAt`, a poll with `since` answers `unchanged` instead of paying for
+  // a second git scan, and a plain second read inside the TTL reuses the cache.
+  check('state stamps the read and is fresh on a cold read',
+    typeof state.generatedAt === 'number' && state.stale === false,
+    JSON.stringify({ generatedAt: state.generatedAt, stale: state.stale }));
+  const unchangedPoll = await api('GET', `/state?since=${state.generatedAt}`);
+  check('an unchanged poll answers unchanged instead of a full read',
+    unchangedPoll.unchanged === true && unchangedPoll.generatedAt === state.generatedAt,
+    JSON.stringify(unchangedPoll));
+  const cachedRead = await api('GET', '/state');
+  check('a second read inside the TTL reuses the cached state',
+    cachedRead.generatedAt === state.generatedAt && cachedRead.stale === false,
+    JSON.stringify({ generatedAt: cachedRead.generatedAt, stale: cachedRead.stale }));
+
   const stagedAll = await api('POST', '/stage', repoBody);
   check('stage all', stagedAll.action === 'staged-all', JSON.stringify(stagedAll));
   state = await api('GET', '/state');
@@ -414,7 +429,9 @@ try {
   } catch {
     // the conflict is the point
   }
-  state = await api('GET', '/state');
+  // The merge above was produced by `sh` (git outside the API), so the cached
+  // read cannot know about it: `?refresh=1` is the caller saying "read git now".
+  state = await api('GET', '/state?refresh=1');
   repoRow = state.workspaces[0]?.repos?.[0];
   check('state exposes the in-progress merge', repoRow?.sequencer === 'merge', JSON.stringify(repoRow?.sequencer));
   check(

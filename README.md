@@ -289,17 +289,24 @@ Each card follows VS Code's source-control layout:
   mount; `docs/perf-baseline.md` explains what the numbers mean.
 - **Live refresh**: the panel re-reads `/state` every 10 seconds while it is
   visible and the batch bar is idle, and immediately (throttled to once per 2 s)
-  when the window regains focus or the tab becomes visible. A failed background
-  poll stays quiet, a successful one clears a stale error banner, and the header
-  shows `最近更新 HH:MM:SS`. A card action cannot start twice, and a poll never
+  when the window regains focus or the tab becomes visible. The poll sends
+  `?since=<generatedAt>`, so a read that found nothing new answers `unchanged`
+  and the panel does not re-render; a failed background poll stays quiet, a
+  successful one clears a stale error banner, and the header shows
+  `最近更新 HH:MM:SS`. A card action cannot start twice, and a poll never
   touches text being typed into a commit box. A card action refreshes only that
   card (`POST /api/repo-state`) instead of re-reading every workspace; `open`,
   `terminal`, `copy` and the card's own 刷新 cannot change git state and skip the
   re-read entirely, falling back to a full `/state` only if the single read fails.
-- **Opening and clicking never wait for a full read**: the panel paints the cards
-  it painted last (a module-scope snapshot) and the first-ever open shows four
-  skeleton cards instead of a blank body, then replaces them when `/state` lands.
-  Stage / unstage / stage-all / unstage-all move the file row on the click frame
+- **Opening and clicking never wait for a full read**: the host keeps the last
+  `/api/state` read in memory (10 s) and on disk
+  (`$DSH_HOME/workaround-git/panel-state.json`), so an open paints the previous
+  cards immediately — including the first open after a restart — and revalidates
+  behind them; a stale paint shows `最近更新 … · 更新中…`. A cold read is the only
+  one that waits, and the client still paints its module-scope snapshot first.
+  `?wait=1` (刷新 / after a fetch / after a batch) is the one request that waits
+  for the new read because the caller is about to look at the result. Stage /
+  unstage / stage-all / unstage-all move the file row on the click frame
   and reconcile with `POST /api/repo-state` a moment later; a refused request
   restores the previous row and reads the truth before reporting the error.
 - **Diff drawer** (unified patch with line numbers) and **file history** open
@@ -324,7 +331,7 @@ The browser half talks to one prefix route, `/workaround-git/api`:
 | GET | `/api/workspaces` | every workspace with its git state (`?refresh=1` bypasses the 60s cache) |
 | GET/POST | `/api/managed` | read / merge the managed list (returns `hiddenRepos`) |
 | POST | `/api/hidden-repos` | hide or restore one card: `{workspaceId, repo, hidden: true}` / `{path, hidden: false}` |
-| GET | `/api/state` | per-repo status with grouped staged / changes / conflicts, plus the `autoSync` block |
+| GET | `/api/state` | per-repo status with grouped staged / changes / conflicts, plus the `autoSync` block. Cached stale-while-revalidate: an answer carries `generatedAt` / `stale` / `refreshing`; `?wait=1` waits for a fresh read, `?refresh=1` ignores the cache, `?since=<generatedAt>` answers `{unchanged: true}` when nothing moved |
 | POST | `/api/repo-state` | one card's state (same row shape as `/api/state`), used to refresh a single card after an action |
 | POST | `/api/stage` | stage everything, or the listed `paths` |
 | POST | `/api/unstage` | unstage everything, or the listed `paths` |

@@ -39,6 +39,38 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Open / "reveal in file manager" spawned with `windowsHide: true`, which also hid the Explorer window the user was supposed to see — the process started and exited normally, so the panel reported success while nothing appeared. Windows reveal now launches `explorer.exe /select,<path>` visibly, and opening a file uses `rundll32 url.dll,FileProtocolHandler` (no console flash).
 - The per-card terminal button reported success while no terminal appeared: `spawn(powershell.exe, …, { detached: true })` sets `DETACHED_PROCESS` on Windows, so the shell ran without a console window. It now tries `wt.exe -d <repo>` first, then a hidden PowerShell launcher that opens `powershell -NoExit` through `Start-Process`; a launcher that exits non-zero falls through to the next candidate. `wt.exe` is also no longer detected with `existsSync` — the WindowsApps app-execution alias is not a normal file.
 
+## [0.22.1] - 2026-12-07
+
+### Added
+
+- `lib/panel-cache.mjs`: `GET /api/state` is cached stale-while-revalidate. The
+  read that costs the panel its whole entry (1.5–2.0 s and 73–91 `git`
+  processes for 13 cards on this Windows machine) is answered from memory while
+  fresh, answered immediately and revalidated behind the cards while stale, and
+  waited on only when the caller asks. One refresh at a time: overlapping
+  requests join the in-flight read instead of scanning the same repositories
+  twice.
+- The last read is written to `$DSH_HOME/workaround-git/panel-state.json` after
+  every refresh and keyed by the managed selection, so the first open after a
+  host restart paints the previous cards and revalidates; a changed selection is
+  a cache miss, never a card for a workspace the user removed.
+- `/api/state` now accepts `?wait=1` (wait for a fresh read), `?refresh=1`
+  (ignore the cache) and `?since=<generatedAt>` (answer `{unchanged: true}` when
+  nothing moved), and its payload carries `generatedAt` / `stale` /
+  `refreshing`. Every non-read-only POST invalidates the cache before it runs.
+- `test/panel-cache.test.mjs` (10 cases) and new `scripts/smoke-panel.mjs`
+  assertions for the stamped cold read, the `unchanged` poll and the TTL reuse.
+
+### Changed
+
+- The panel reads `/state` without a full payload when nothing changed: the 10 s
+  poll and the focus refresh send `since`, the entry read paints from the cache
+  and schedules one revalidation after the first frame, and 刷新 / after a fetch
+  / after a batch pass `wait=1` because those callers look at the result. A
+  stale paint is labelled `最近更新 … · 更新中…` in the header.
+- After a card action the client forgets its `generatedAt`, so the next poll
+  cannot answer `unchanged` against a locally patched row.
+
 ## [0.22.0] - 2026-12-07
 
 ### Added
