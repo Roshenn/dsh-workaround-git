@@ -39,6 +39,38 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Open / "reveal in file manager" spawned with `windowsHide: true`, which also hid the Explorer window the user was supposed to see — the process started and exited normally, so the panel reported success while nothing appeared. Windows reveal now launches `explorer.exe /select,<path>` visibly, and opening a file uses `rundll32 url.dll,FileProtocolHandler` (no console flash).
 - The per-card terminal button reported success while no terminal appeared: `spawn(powershell.exe, …, { detached: true })` sets `DETACHED_PROCESS` on Windows, so the shell ran without a console window. It now tries `wt.exe -d <repo>` first, then a hidden PowerShell launcher that opens `powershell -NoExit` through `Start-Process`; a launcher that exits non-zero falls through to the next candidate. `wt.exe` is also no longer detected with `existsSync` — the WindowsApps app-execution alias is not a normal file.
 
+## [0.22.2] - 2026-12-07
+
+### Changed
+
+- The panel entry read spawns half the `git` processes it did: 37 instead of 73
+  for 13 cards, and the warm read on this Windows machine fell from ~1.6 s to
+  ~0.9 s. Three sources of waste are gone:
+  - a repository that is also managed on its own is **claimed before the
+    snapshot** by its own workspace instead of being read twice and deduped
+    afterwards (`lib/state.mjs`);
+  - the per-workspace repository survey is cached for a minute and cleared by
+    `?refresh=1` or a managed-selection change, so the poll no longer re-walks
+    every workspace;
+  - a snapshot is handed the work-tree root and scope prefix the survey already
+    knows, so it no longer spawns `git rev-parse` per card
+    (`repoSnapshot(repo, { repoRoot, prefix })`).
+- `managedRepoRefs` uses the same cached survey and derives `repoRoot` from it,
+  removing one `rev-parse` per repository from every fetch / batch / periodic
+  tick as well.
+
+### Added
+
+- `surveyRepos` in `lib/git.mjs` — the walk plus where the root sits
+  (`selfRoot`), with `discoverRepos` kept as its paths-only wrapper;
+  `resolveGitDir`, which reads `.git` (directory or `gitdir:` file) from disk.
+- `surveyWorkspace` / `invalidateDiscoveryCache` in `lib/state.mjs`.
+- `state.test.mjs`: the survey cache and fresh-path cases, plus a spawn-count
+  regression guard for claim-before-snapshot; `panel.test.mjs`: hinted
+  `repoSnapshot` answers exactly the same row as the `rev-parse` path, for a
+  repository root and for a module scope.
+- `docs/perf-baseline.md` §7 records the Windows before/after capture.
+
 ## [0.22.1] - 2026-12-07
 
 ### Added

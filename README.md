@@ -138,6 +138,15 @@ index is shared with the whole repository). Managing both the repository root an
 a module inside it is allowed and yields two cards, one per scope; the same
 repository reached twice by different workspaces still renders once.
 
+Reading the panel is cheap because two facts are established once, not per card:
+the repository survey of each workspace is cached for a minute (刷新 re-walks),
+and a repository that is also managed on its own is claimed by its own workspace
+*before* it is read, so a `contains` workspace never snapshots it a second time.
+The survey also supplies each card's work-tree root and scope prefix, which
+removes a `git rev-parse` per card — on Windows one `git` spawn costs 65–95 ms,
+so the entry read went from 73 spawns to 37 in the warm case
+(`docs/perf-baseline.md` §7).
+
 The page header is an action bar, not a title bar: the panel never draws its own
 page title, because the desktop shell already owns the window's top-left corner
 (the macOS traffic lights sit at x=16–68 px and the shell's own window buttons

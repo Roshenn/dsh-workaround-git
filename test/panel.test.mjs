@@ -8,8 +8,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { existsSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -332,4 +332,54 @@ test('repoSnapshot reports a stopped merge and its conflicted files', async (t) 
   assert.equal(snapshot.groups.conflicts[0].status, 'U');
   assert.equal(snapshot.dirty, true);
   assert.equal(snapshot.totals.conflicts, 1);
+});
+
+test('repoSnapshot hints skip rev-parse and answer exactly the same row', async (t) => {
+  const repo = await makeRepo(t);
+  await writeFile(join(repo, 'a.txt'), 'one\ntwo\n', 'utf8');
+  await writeFile(join(repo, 'new.txt'), 'n\n', 'utf8');
+  sh(repo, 'remote', 'add', 'origin', 'https://example.com/demo.git');
+
+  const spawned = await repoSnapshot(repo, { root: repo });
+  const hinted = await repoSnapshot(repo, { root: repo, repoRoot: repo, prefix: '' });
+
+  assert.equal(hinted.repo, spawned.repo);
+  assert.equal(hinted.path, spawned.path);
+  assert.equal(hinted.repoRoot, spawned.repoRoot);
+  assert.equal(hinted.prefix, '');
+  assert.equal(hinted.ok, spawned.ok);
+  assert.equal(hinted.branch, spawned.branch);
+  assert.equal(hinted.ahead, spawned.ahead);
+  assert.equal(hinted.behind, spawned.behind);
+  assert.equal(hinted.dirty, spawned.dirty);
+  assert.equal(hinted.sequencer, spawned.sequencer);
+  assert.equal(hinted.lastCommit?.hash, spawned.lastCommit?.hash);
+  assert.deepEqual(hinted.remote, spawned.remote);
+  assert.deepEqual(hinted.groups, spawned.groups);
+  assert.deepEqual(hinted.totals, spawned.totals);
+});
+
+test('repoSnapshot hints translate a module scope the same way rev-parse does', async (t) => {
+  const repo = await makeRepo(t);
+  const moduleDir = join(repo, 'module');
+  await mkdir(moduleDir, { recursive: true });
+  await writeFile(join(moduleDir, 'm.txt'), 'one\n', 'utf8');
+  sh(repo, 'add', 'module/m.txt');
+  sh(repo, 'commit', '-q', '-m', 'feat: module');
+  await writeFile(join(moduleDir, 'm.txt'), 'one\ntwo\n', 'utf8');
+  await writeFile(join(repo, 'a.txt'), 'outside the module\n', 'utf8');
+
+  const spawned = await repoSnapshot(moduleDir, { root: moduleDir });
+  const hinted = await repoSnapshot(moduleDir, {
+    root: moduleDir,
+    repoRoot: realpathSync(repo),
+    prefix: 'module',
+  });
+
+  assert.equal(spawned.prefix, 'module');
+  assert.equal(hinted.prefix, spawned.prefix);
+  assert.equal(hinted.repoRoot, spawned.repoRoot);
+  assert.deepEqual(hinted.groups.changes.map((file) => file.path), ['m.txt'], 'the root change stays outside this scope');
+  assert.deepEqual(hinted.groups, spawned.groups);
+  assert.equal(hinted.dirty, spawned.dirty);
 });
