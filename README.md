@@ -266,7 +266,11 @@ Each card follows VS Code's source-control layout:
     fetched, so the pipeline does not pay for the network twice; references are
     deduped by repository, so a workspace that contains another managed
     repository cannot fetch or sync it twice.
-- **Cards per screen**: 管理工作区 starts with a 显示设置 row whose
+- **Workspace management controls**: 保存管理列表 / 全选可用 / 清空 / 返回面板 sit
+  in a control row at the top of 管理工作区, directly under its title, so save and
+  back stay reachable after scrolling the workspace list. The row wraps on a
+  narrow pane instead of overflowing.
+- **Cards per screen**: 管理工作区's 显示设置 row sits below the control row; its
   `默认每屏显示项目数` selector picks 1–8 cards (default 4); the choice is
   remembered in `localStorage` (`wg-columns`) and applied immediately, while a
   narrow pane still shows fewer cards rather than shrinking below 260 px.

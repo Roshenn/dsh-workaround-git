@@ -39,6 +39,17 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Open / "reveal in file manager" spawned with `windowsHide: true`, which also hid the Explorer window the user was supposed to see — the process started and exited normally, so the panel reported success while nothing appeared. Windows reveal now launches `explorer.exe /select,<path>` visibly, and opening a file uses `rundll32 url.dll,FileProtocolHandler` (no console flash).
 - The per-card terminal button reported success while no terminal appeared: `spawn(powershell.exe, …, { detached: true })` sets `DETACHED_PROCESS` on Windows, so the shell ran without a console window. It now tries `wt.exe -d <repo>` first, then a hidden PowerShell launcher that opens `powershell -NoExit` through `Start-Process`; a launcher that exits non-zero falls through to the next candidate. `wt.exe` is also no longer detected with `existsSync` — the WindowsApps app-execution alias is not a normal file.
 
+## [0.23.0] - 2026-12-09
+
+### Changed
+
+- The 管理工作区 control row (保存管理列表 / 全选可用 / 清空 / 返回面板) now sits at
+  the top of the page, directly under the 管理工作区 title, instead of being the
+  page footer (`lib/client.js`). The workspace list scrolls, so the footer put the
+  primary action and the way back below the fold whenever a machine had more than
+  a dozen workspaces. The row also wraps now (`flex-wrap`), so a narrow pane
+  breaks it into two lines rather than pushing 返回面板 out of reach.
+
 ## [0.22.2] - 2026-12-07
 
 ### Changed
