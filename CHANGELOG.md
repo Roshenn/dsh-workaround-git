@@ -39,6 +39,19 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Open / "reveal in file manager" spawned with `windowsHide: true`, which also hid the Explorer window the user was supposed to see — the process started and exited normally, so the panel reported success while nothing appeared. Windows reveal now launches `explorer.exe /select,<path>` visibly, and opening a file uses `rundll32 url.dll,FileProtocolHandler` (no console flash).
 - The per-card terminal button reported success while no terminal appeared: `spawn(powershell.exe, …, { detached: true })` sets `DETACHED_PROCESS` on Windows, so the shell ran without a console window. It now tries `wt.exe -d <repo>` first, then a hidden PowerShell launcher that opens `powershell -NoExit` through `Start-Process`; a launcher that exits non-zero falls through to the next candidate. `wt.exe` is also no longer detected with `existsSync` — the WindowsApps app-execution alias is not a normal file.
 
+## [0.23.4] - 2026-12-13
+
+### Changed
+
+- The summary block now takes its spacing from a 4/8/12 scale instead of
+  one-off values: header padding `9px` -> `8px` and title `12.5px` -> `12px`,
+  body padding `10px/14px` -> `8px/12px`, section head `22px` -> `20px`,
+  list rows `24px` -> `22px` (VS Code's dense tree rhythm).
+- The `概览` caption no longer gets a line of its own; the label sits on the
+  chips' baseline, so the summary saves a full text line without dropping the
+  label. Summary pane: 176 -> 150 px at the same 1169x896 viewport (cards stay
+  at 446 px).
+
 ## [0.23.3] - 2026-12-13
 
 ### Changed
