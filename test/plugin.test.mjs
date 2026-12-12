@@ -173,14 +173,19 @@ test('git_workspace_restore refuses a discard without confirm: true', async () =
   assert.match(value.text, /confirm: true/);
 });
 
+/** A 0.2.x Host: Connection fences every request through `requestRejection`. */
+const legacyConnection = () => ({ requestRejection: () => undefined });
+/** A 0.3+ Host: Connection admits per route, so the route itself carries `auth`. */
+const modernConnection = () => ({ admit: () => ({ peer: {} }) });
+
 /**
  * Mount the panel API against a fake host and report what got registered.
  *
- * `services` decides which hosts exist, so a test can prove the route appears
- * only when the trust fence does.
+ * `services` maps each service name to its fake, so a test can prove the route
+ * appears only where admission can fence it — and that both the 0.2 shape
+ * (`requestRejection`) and the 0.3 shape (per-route `auth`) mount.
  */
-function mountPanel(services) {
-  const routes = [];
+function mountPanel(services = {}) {
   const disposers = [];
   const ctx = {
     logger: { info() {}, warn() {}, error() {} },
@@ -194,42 +199,109 @@ function mountPanel(services) {
     // Not injected `webServer`/`connection`: `get` is how mountApi probes a host
     // that may not expose them, exactly as the real Cordis context does.
     get(name) {
-      return services.includes(name) ? (name === 'webServer' ? webServer : connection) : undefined;
+      return services[name];
     },
     inject(names, callback) {
       // The Loader calls this back once every service exists; here the caller
       // has already declared which ones do.
-      if (names.every((name) => services.includes(name))) callback(ctx);
+      if (names.every((name) => name in services)) callback(ctx);
       return () => {};
     },
   };
-  const webServer = {
+  plugin.apply(ctx, {});
+  const routes = services.webServer?.routes ?? [];
+  return { routes, disposers };
+}
+
+function fakeWebServer() {
+  const routes = [];
+  return {
+    routes,
     register(route) {
       routes.push(route);
       return () => {};
     },
   };
-  const connection = { requestRejection: () => undefined };
-  plugin.apply(ctx, {});
-  return { routes, disposers };
 }
 
-test('the panel route mounts only when both the web server and the fence exist', () => {
-  assert.equal(mountPanel([]).routes.length, 0, 'no host services: tools only, no panel');
-  assert.equal(mountPanel(['webServer']).routes.length, 0, 'a web server without a fence must not expose git over HTTP');
-  assert.equal(mountPanel(['connection']).routes.length, 0, 'a fence without a web server has nothing to mount');
-
-  const wired = mountPanel(['webServer', 'connection']);
-  assert.equal(wired.routes.length, 1, 'both services: one prefix route');
-  assert.equal(wired.routes[0].kind, 'prefix');
-  assert.equal(wired.routes[0].path, '/workaround-git');
-  assert.equal(typeof wired.routes[0].handler, 'function');
-  assert.equal(wired.disposers.length, 2, 'the route and the periodic timer each live inside an effect');
-  assert.deepEqual(
-    wired.disposers.map(([label]) => label),
-    ['dsh-workaround-git: periodic full sync', 'dsh-workaround-git: panel api'],
-    'a reload disposes the timer before the route',
+test('the panel route mounts only where a web server and a fence both exist', () => {
+  assert.equal(mountPanel().routes.length, 0, 'no host services: tools only, no panel');
+  assert.equal(
+    mountPanel({ webServer: fakeWebServer() }).routes.length,
+    0,
+    'a web server without a fence must not expose git over HTTP',
   );
+  assert.equal(
+    mountPanel({ connection: legacyConnection() }).routes.length,
+    0,
+    'a fence without a web server has nothing to mount',
+  );
+  assert.equal(
+    mountPanel({ webServer: fakeWebServer(), connection: {} }).routes.length,
+    0,
+    'a connection service that cannot fence is not a fence',
+  );
+
+  for (const [label, connection] of [['0.2', legacyConnection()], ['0.3', modernConnection()]]) {
+    const wired = mountPanel({ webServer: fakeWebServer(), connection });
+    assert.equal(wired.routes.length, 1, `${label}: one prefix route once both services exist`);
+    assert.equal(wired.routes[0].kind, 'prefix');
+    assert.equal(wired.routes[0].path, '/workaround-git');
+    assert.equal(typeof wired.routes[0].handler, 'function');
+    assert.equal(wired.disposers.length, 2, `${label}: the route and the periodic timer each live inside an effect`);
+    assert.deepEqual(
+      wired.disposers.map(([label]) => label),
+      ['dsh-workaround-git: periodic full sync', 'dsh-workaround-git: panel api'],
+      'a reload disposes the timer before the route',
+    );
+  }
+});
+
+test('a 0.3 host fences the route instead of the handler', () => {
+  // DSH 0.3 removed `connection.requestRejection`: admission happens before the
+  // handler runs, so the route must declare `auth: 'required'` and the handler
+  // must not answer 503 for the fence it no longer owns.
+  const modern = mountPanel({ webServer: fakeWebServer(), connection: modernConnection() });
+  assert.equal(modern.routes[0].auth, 'required', 'the route carries the fence');
+  // A 0.2 host has no route-level `auth`; the handler still does the fencing.
+  const legacy = mountPanel({ webServer: fakeWebServer(), connection: legacyConnection() });
+  assert.equal(legacy.routes[0].auth, undefined, 'the 0.2 route leaves admission to Connection');
+});
+
+/** Drive one mounted handler with a fake request and report the response. */
+async function invoke(route, { url = '/workaround-git/nope', method = 'GET' } = {}) {
+  const req = { url, method, headers: {}, on() {} };
+  const res = {
+    statusCode: 0,
+    headers: {},
+    body: '',
+    writeHead(status, headers) {
+      this.statusCode = status;
+      Object.assign(this.headers, headers ?? {});
+    },
+    end(chunk) {
+      this.body = chunk ?? '';
+    },
+  };
+  await route.handler(req, res, {});
+  return { status: res.statusCode, body: res.body };
+}
+
+test('the panel handler answers JSON on a 0.3 host instead of refusing every request', async () => {
+  const modern = mountPanel({ webServer: fakeWebServer(), connection: modernConnection() });
+  const response = await invoke(modern.routes[0]);
+  assert.equal(response.status, 404, 'an unknown route is a JSON 404, not the old 503 fence failure');
+  assert.match(response.body, /"ok":false/);
+});
+
+test('a 0.2 host still refuses a request its fence rejects', async () => {
+  const refusing = mountPanel({
+    webServer: fakeWebServer(),
+    connection: { requestRejection: () => 401 },
+  });
+  const response = await invoke(refusing.routes[0]);
+  assert.equal(response.status, 401);
+  assert.match(response.body, /"code":"unauthorized"/);
 });
 
 test('a host without an effect scope keeps the tools but schedules nothing', () => {

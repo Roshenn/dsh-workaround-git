@@ -39,6 +39,22 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Open / "reveal in file manager" spawned with `windowsHide: true`, which also hid the Explorer window the user was supposed to see — the process started and exited normally, so the panel reported success while nothing appeared. Windows reveal now launches `explorer.exe /select,<path>` visibly, and opening a file uses `rundll32 url.dll,FileProtocolHandler` (no console flash).
 - The per-card terminal button reported success while no terminal appeared: `spawn(powershell.exe, …, { detached: true })` sets `DETACHED_PROCESS` on Windows, so the shell ran without a console window. It now tries `wt.exe -d <repo>` first, then a hidden PowerShell launcher that opens `powershell -NoExit` through `Start-Process`; a launcher that exits non-zero falls through to the next candidate. `wt.exe` is also no longer detected with `existsSync` — the WindowsApps app-execution alias is not a normal file.
 
+## [0.23.2] - 2026-12-12
+
+### Fixed
+
+- The panel stopped opening after a DSH 0.3 upgrade: `mountApi` mounted the
+  route only when `ctx.connection.requestRejection` existed, and DSH 0.3.0-rc.1
+  no longer exposes that method anywhere in its installation. The check returned
+  before `webServer.register`, so `/workaround-git/*` was never registered and
+  the panel replaced the workbench with "面板 API 未挂载". The plugin now reads
+  both fence shapes: DSH < 0.3 keeps the per-request check in the handler, while
+  0.3+ declares `auth: 'required'` on the route, where WebServer admits the
+  caller (Host/Origin source checks plus a live Peer) before the handler runs.
+  A host with neither fence still mounts nothing and now logs why.
+  `createApiHandler` gained `fencedByRoute` so a route-fenced host is not asked
+  for the removed per-request fence.
+
 ## [0.23.1] - 2026-12-12
 
 ### Fixed
