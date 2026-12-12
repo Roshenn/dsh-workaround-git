@@ -39,6 +39,17 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Open / "reveal in file manager" spawned with `windowsHide: true`, which also hid the Explorer window the user was supposed to see — the process started and exited normally, so the panel reported success while nothing appeared. Windows reveal now launches `explorer.exe /select,<path>` visibly, and opening a file uses `rundll32 url.dll,FileProtocolHandler` (no console flash).
 - The per-card terminal button reported success while no terminal appeared: `spawn(powershell.exe, …, { detached: true })` sets `DETACHED_PROCESS` on Windows, so the shell ran without a console window. It now tries `wt.exe -d <repo>` first, then a hidden PowerShell launcher that opens `powershell -NoExit` through `Start-Process`; a launcher that exits non-zero falls through to the next candidate. `wt.exe` is also no longer detected with `existsSync` — the WindowsApps app-execution alias is not a normal file.
 
+## [0.23.6] - 2026-12-13
+
+### Changed
+
+- Repository facts (`路径` / `工作区` / `分支` / `远端` / `最近提交` / `同步`) are
+  now one `label: value` row each instead of a label stacked over its value.
+  The six facts used to need a 290 px column, which a short fixed-height pane
+  could only show by scrolling; they now fit in ~176 px, so the fixed pane
+  (`clamp(240px, 28%, 320px)`) shows every fact while the change list scrolls.
+  Detail pane: 316/354 px (3/30 files, content-sized) -> 240 px for both.
+
 ## [0.23.5] - 2026-12-13
 
 ### Fixed
