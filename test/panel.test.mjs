@@ -344,8 +344,11 @@ test('repoSnapshot hints skip rev-parse and answer exactly the same row', async 
   const hinted = await repoSnapshot(repo, { root: repo, repoRoot: repo, prefix: '' });
 
   assert.equal(hinted.repo, spawned.repo);
-  assert.equal(hinted.path, spawned.path);
-  assert.equal(hinted.repoRoot, spawned.repoRoot);
+  // `git` reports the canonical path; on macOS `tmpdir()` spells the same
+  // directory through the `/var` -> `/private/var` symlink. Compare what both
+  // sides name, so the assertion stays about the row identity.
+  assert.equal(realpathSync(hinted.path), realpathSync(spawned.path));
+  assert.equal(realpathSync(hinted.repoRoot), realpathSync(spawned.repoRoot));
   assert.equal(hinted.prefix, '');
   assert.equal(hinted.ok, spawned.ok);
   assert.equal(hinted.branch, spawned.branch);
