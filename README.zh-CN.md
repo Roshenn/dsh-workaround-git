@@ -41,28 +41,30 @@ DeepSeek Harness（dsh）插件：对整个工作区的所有仓库做批量 git
 
 ## 安装
 
-需要 Node `^22.19.0 || >=24.0.0`、dsh `>= 0.2.1-rc.3`，以及 `PATH` 里有 `git`。
+需要 Node `^22.19.0 || >=24.0.0`、dsh `>=0.2.1-rc.3 <0.4.0-0`（`engines.dsh` 声明），以及
+`PATH` 里有 `git`。
 
-```bash
-# 从本地检出安装（现在就能用）
-dsh plugin --profile web add /path/to/dsh-workaround-git
+在插件页或命令行安装，spec 钉到 release tag：
 
-# 仓库推到 GitHub 之后
-dsh plugin --profile web add github:Roshenn/dsh-workaround-git#v0.1.0
-
-# 发布到 npm 之后
-npx -y @deepseek-ai/dsh plugin --profile web add dsh-workaround-git@0.1.0
+```text
+github:Roshenn/dsh-workaround-git#v0.23.8
 ```
 
-然后重启 `dsh web`。`dsh plugin` 会把参数转给 pnpm、装进 profile 的 `package.json`；本包的 `dsh.bundle.patch` 挂载 `cordis.patch.yml`，把插件行插入插件树。
+```bash
+dsh plugin --profile <profile> add github:Roshenn/dsh-workaround-git#v0.23.8
+```
+
+桌面端打开 **Plugins → Add plugin** 粘贴——`desktop` profile 由 Electron 外壳管理，CLI 会拒绝操作它。
+命令行 profile 装完重启 `dsh web`。`dsh plugin` 会把参数转给 pnpm、装进 profile 的 `package.json`；
+本包的 `dsh.bundle.patch` 挂载 `cordis.patch.yml`，把插件行插入插件树。
+
+**更新**就是换新 tag 重装；应用内 **Update** 按钮只对钉到完整 40 位 commit 的 spec 出现。
 
 确认插件行已生效：
 
 ```bash
 dsh --profile web --dump-config | grep workaround-git
 ```
-
-**桌面端：** `desktop` profile 由 Electron 外壳管理，CLI 会拒绝操作它。请在应用里打开 **Plugins → Add plugin**。
 
 ## 配置
 

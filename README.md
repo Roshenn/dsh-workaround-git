@@ -53,28 +53,32 @@ The panel: one card per repository, with a per-repo commit box, the staged / cha
 
 ## Install
 
-Requires Node `^22.19.0 || >=24.0.0`, dsh `>= 0.2.1-rc.3`, and `git` on `PATH`.
+Requires Node `^22.19.0 || >=24.0.0`, dsh `>=0.2.1-rc.3 <0.4.0-0` (declared in `engines.dsh`), and
+`git` on `PATH`.
 
-```bash
-# from a local checkout (works today)
-dsh plugin --profile web add /path/to/dsh-workaround-git
+Install from the **Plugins** page or the CLI, pinned to a release tag:
 
-# from GitHub, after the repo is pushed
-dsh plugin --profile web add github:Roshenn/dsh-workaround-git#v0.1.0
-
-# from npm, once published
-npx -y @deepseek-ai/dsh plugin --profile web add dsh-workaround-git@0.1.0
+```text
+github:Roshenn/dsh-workaround-git#v0.23.8
 ```
 
-Then restart `dsh web`. `dsh plugin` forwards to pnpm against the profile's `package.json`; the package's `dsh.bundle.patch` mounts `cordis.patch.yml`, which inserts the plugin row.
+```bash
+dsh plugin --profile <profile> add github:Roshenn/dsh-workaround-git#v0.23.8
+```
+
+In DSH Desktop, open **Plugins → Add plugin** and paste the spec — the `desktop` profile is managed
+by the Electron shell, and the CLI refuses it. From a CLI profile, restart `dsh web` afterwards.
+`dsh plugin` forwards to pnpm against the profile's `package.json`; the package's
+`dsh.bundle.patch` mounts `cordis.patch.yml`, which inserts the plugin row.
+
+**Update** is the same command with the next tag; the in-app **Update** button appears only for a
+spec pinned to a full 40-character commit.
 
 Verify the row landed:
 
 ```bash
 dsh --profile web --dump-config | grep workaround-git
 ```
-
-**Desktop app:** the `desktop` profile is managed by the Electron shell and the CLI refuses it. Open **Plugins → Add plugin** in the app instead.
 
 ### Develop against the running desktop app
 
@@ -85,7 +89,7 @@ bundle entry. From the profile directory:
 ```bash
 cd ~/.dsh/profiles/desktop
 # package.json:
-#   dependencies: "dsh-workaround-git": "link:../../dsh-workaround-git"
+#   dependencies: "dsh-workaround-git": "link:../../_dsh-plugin-dev-repo/dsh-workaround-git"
 #   dsh.profile.bundles: append "dsh-workaround-git"
 pnpm install --prefer-offline
 ```
