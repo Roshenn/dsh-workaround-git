@@ -44,21 +44,33 @@ DeepSeek Harness（dsh）插件：对整个工作区的所有仓库做批量 git
 需要 Node `^22.19.0 || >=24.0.0`、dsh `>=0.2.1-rc.3 <0.4.0-0`（`engines.dsh` 声明），以及
 `PATH` 里有 `git`。
 
-在插件页或命令行安装，spec 钉到 release tag：
+在插件页或命令行安装。本包已发布到 npm，最简单的 spec 是 `latest` dist-tag——永远指向最新版本：
 
 ```text
-github:Roshenn/dsh-workaround-git#v0.23.8
+dsh-workaround-git@latest
 ```
 
 ```bash
-dsh plugin --profile <profile> add github:Roshenn/dsh-workaround-git#v0.23.8
+dsh plugin --profile <profile> add dsh-workaround-git@latest
+```
+
+想从 GitHub 装也可以，用浮动 tag spec——pnpm 会把它解析到最高的 release tag，以后发新版本这行
+都不用改：
+
+```text
+github:Roshenn/dsh-workaround-git#semver:*
+```
+
+```bash
+dsh plugin --profile <profile> add "github:Roshenn/dsh-workaround-git#semver:*"
 ```
 
 桌面端打开 **Plugins → Add plugin** 粘贴——`desktop` profile 由 Electron 外壳管理，CLI 会拒绝操作它。
 命令行 profile 装完重启 `dsh web`。`dsh plugin` 会把参数转给 pnpm、装进 profile 的 `package.json`；
 本包的 `dsh.bundle.patch` 挂载 `cordis.patch.yml`，把插件行插入插件树。
 
-**更新**就是换新 tag 重装；应用内 **Update** 按钮只对钉到完整 40 位 commit 的 spec 出现。
+**更新**：registry spec（`dsh-workaround-git@latest`）会出现应用内 **Update** 按钮；浮动 GitHub
+spec 每次重装都会解析到最新 tag。
 
 确认插件行已生效：
 

@@ -56,14 +56,26 @@ The panel: one card per repository, with a per-repo commit box, the staged / cha
 Requires Node `^22.19.0 || >=24.0.0`, dsh `>=0.2.1-rc.3 <0.4.0-0` (declared in `engines.dsh`), and
 `git` on `PATH`.
 
-Install from the **Plugins** page or the CLI, pinned to a release tag:
+Install from the **Plugins** page or the CLI. The package is published on npm, so the simplest spec is
+its `latest` dist-tag — it always resolves to the newest release:
 
 ```text
-github:Roshenn/dsh-workaround-git#v0.23.8
+dsh-workaround-git@latest
 ```
 
 ```bash
-dsh plugin --profile <profile> add github:Roshenn/dsh-workaround-git#v0.23.8
+dsh plugin --profile <profile> add dsh-workaround-git@latest
+```
+
+Installing from GitHub instead? Use the floating tag spec — pnpm resolves it to the highest release
+tag, so this line never needs editing when a new version ships:
+
+```text
+github:Roshenn/dsh-workaround-git#semver:*
+```
+
+```bash
+dsh plugin --profile <profile> add "github:Roshenn/dsh-workaround-git#semver:*"
 ```
 
 In DSH Desktop, open **Plugins → Add plugin** and paste the spec — the `desktop` profile is managed
@@ -71,8 +83,8 @@ by the Electron shell, and the CLI refuses it. From a CLI profile, restart `dsh 
 `dsh plugin` forwards to pnpm against the profile's `package.json`; the package's
 `dsh.bundle.patch` mounts `cordis.patch.yml`, which inserts the plugin row.
 
-**Update** is the same command with the next tag; the in-app **Update** button appears only for a
-spec pinned to a full 40-character commit.
+**Update**: a registry spec (`dsh-workaround-git@latest`) gives you the in-app **Update** button; the
+floating GitHub spec resolves to the newest tag on every reinstall.
 
 Verify the row landed:
 
@@ -82,12 +94,13 @@ dsh --profile web --dump-config | grep workaround-git
 
 ### Develop against the running desktop app
 
-The desktop app has no working `dsh` CLI shim, so the dev link is the same one
-`dsh-looptree-dashboard` uses: a `link:` dependency in the live profile plus a
-bundle entry. From the profile directory:
+The desktop app has no working `dsh` CLI shim. **Do not link this checkout into your daily profile** —
+keep that one on the registry spec from *Install*. For development, copy the profile and link into the
+copy (a throwaway profile you delete afterwards):
 
 ```bash
-cd ~/.dsh/profiles/desktop
+cp -R ~/.dsh/profiles/desktop ~/.dsh/profiles/workaroundtest
+cd ~/.dsh/profiles/workaroundtest
 # package.json:
 #   dependencies: "dsh-workaround-git": "link:../../_dsh-plugin-dev-repo/dsh-workaround-git"
 #   dsh.profile.bundles: append "dsh-workaround-git"

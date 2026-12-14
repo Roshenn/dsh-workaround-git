@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.23.9] - 2026-12-14
+
+### Changed
+
+- Install docs now point at the npm package (`dsh-workaround-git@latest`) instead of a pinned
+  release tag, and the GitHub fallback uses the floating `#semver:*` spec, which resolves to the
+  highest release tag on every install.
+- Development section: the `link:` setup is scoped to a throwaway copy of the profile; the daily
+  profile stays on the registry spec.
+
 ## [Unreleased]
 
 ### Added
