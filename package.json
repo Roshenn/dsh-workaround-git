@@ -1,6 +1,6 @@
 {
   "name": "dsh-workaround-git",
-  "version": "0.25.1",
+  "version": "0.25.2",
   "description": "DeepSeek Harness (dsh) plugin: batch git operations across every repo in a workspace 鈥?status, sync, per-repo commits, and push, for parallel development across several projects.",
   "type": "module",
   "license": "MIT",

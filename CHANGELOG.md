@@ -4,6 +4,19 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.25.2] - 2026-12-14
+
+### Fixed
+
+- Card strip order now works on two dimensions: cards that need action
+  (uncommitted changes, an in-progress sequencer, unpulled/unpushed commits, or
+  a failed read) still come first, and within either group the repository with
+  the newest last commit sits leftmost. Repositories without a valid commit
+  timestamp come last in their group, and equal timestamps keep the configured
+  workspace/repo order.
+- `test/client-order.test.mjs` loads the client module in a VM and pins the
+  comparator; `npm test` is 138 tests.
+
 ## [0.25.1] - 2026-12-14
 
 ### Fixed

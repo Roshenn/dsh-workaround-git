@@ -188,6 +188,11 @@ area, status line — so the commit box, the staged section, the changes section
 and the buttons of a row share one horizontal line. The strip is the only card
 view — there is no list mode to switch to.
 
+Cards that need action (uncommitted changes, an in-progress sequencer,
+unpulled/unpushed commits, or a failed read) sit before idle cards. Within
+either group, the most recent last commit is leftmost; cards without a commit
+time come last, and equal timestamps keep the configured workspace/repo order.
+
 The detail pane fills the space under the board. With nothing selected it shows
 the workspace summary (repository count, what needs attention, last refresh) and
 lists the repositories with uncommitted work, unpulled commits or a merge in
