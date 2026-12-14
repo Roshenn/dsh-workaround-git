@@ -4,6 +4,19 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.25.1] - 2026-12-14
+
+### Fixed
+
+- `package.json` carried a UTF-8 byte-order mark, which made the host loader fail
+  with `Unexpected token "", "{\n  "name"… is not valid JSON` and left the panel
+  showing 未运行 / 包不可用. The BOM came from a PowerShell `Set-Content -Encoding utf8`
+  version bump in 0.25.0 and survived `npm publish` untouched.
+- `test/manifest.test.mjs` asserts the manifest's first bytes are `{`, not a BOM, and
+  that `files[]` still ships both halves — the parse-based check cannot catch this,
+  because PowerShell's reader tolerates the BOM that Node's `JSON.parse` rejects.
+- 0.25.0 on the registry is deprecated; install 0.25.1.
+
 ## [0.25.0] - 2026-12-14
 
 ### Added
