@@ -4,15 +4,22 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.23.9] - 2026-12-14
+## [0.25.0] - 2026-12-14
+
+### Added
+
+- Panel header identity block at the bar's left edge: a branch glyph in a tinted tile, the panel
+  name, and one summary line (`全部干净` / `N 个待提交，N 个可更新` / `正在同步…` / `远端检查失败`).
+  Every action in that bar is right-aligned, so this corner was the only quiet space left; the
+  header used to start with a bare spacer.
+- The summary dot absorbs the three status chips that sat between the sync button and the ⋯ menu
+  (`N 个仓库可更新`, `N 个仓库待提交`, `远端检查失败`). Same facts, one place, and the action cluster
+  stays a single row at every pane width instead of being pushed apart around 960–1240 px.
 
 ### Changed
 
-- Install docs now point at the npm package (`dsh-workaround-git@latest`) instead of a pinned
-  release tag, and the GitHub fallback uses the floating `#semver:*` spec, which resolves to the
-  highest release tag on every install.
-- Development section: the `link:` setup is scoped to a throwaway copy of the profile; the daily
-  profile stays on the registry spec.
+- Narrow panes keep the summary dot but drop the panel name and its divider: a status word beats a
+  product name when the row has to fold.
 
 ## [0.24.0] - 2026-12-14
 
@@ -25,6 +32,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   the exact commit time. Light and dark palettes are separate CSS variables.
 - `lastCommit.at` (committer epoch in seconds) from `lib/git.mjs`, so the panel formats the
   relative time itself instead of depending on git's locale or `format.relativeDate`.
+
+## [0.23.9] - 2026-12-14
+
+### Changed
+
+- Install docs now point at the npm package (`dsh-workaround-git@latest`) instead of a pinned
+  release tag, and the GitHub fallback uses the floating `#semver:*` spec, which resolves to the
+  highest release tag on every install.
+- Development section: the `link:` setup is scoped to a throwaway copy of the profile; the daily
+  profile stays on the registry spec.
 
 ## [Unreleased]
 
