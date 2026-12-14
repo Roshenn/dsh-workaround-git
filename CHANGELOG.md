@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.26.0] - 2026-12-14
+
+### Added
+
+- Plugin artwork: `icon.svg` is the selected "Stacked Repo Cards" variant, with
+  two overlapping repository cards and a branch glyph on a 36 px canvas.
+- The manifest exposes the artwork to DSH through top-level `icon`, the
+  `./icon` export, and an `icon.svg` entry in `files[]`.
+
 ## [0.25.2] - 2026-12-14
 
 ### Fixed
