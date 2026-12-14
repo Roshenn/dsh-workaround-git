@@ -14,6 +14,18 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Development section: the `link:` setup is scoped to a throwaway copy of the profile; the daily
   profile stays on the registry spec.
 
+## [0.24.0] - 2026-12-14
+
+### Added
+
+- Recency badge on the card's third line: a five-step meter plus a relative label
+  (`刚刚` / `N 分钟前` / `N 小时前` / `N 天前` / `N 个月前` / `N 年前`). One block drops per
+  bucket (1 h, 6 h, 1 d, 7 d, 30 d) and the ink fades from green to a cold grey, so a repository
+  nobody has touched in weeks reads as faded before the number is parsed; the hover title carries
+  the exact commit time. Light and dark palettes are separate CSS variables.
+- `lastCommit.at` (committer epoch in seconds) from `lib/git.mjs`, so the panel formats the
+  relative time itself instead of depending on git's locale or `format.relativeDate`.
+
 ## [Unreleased]
 
 ### Added

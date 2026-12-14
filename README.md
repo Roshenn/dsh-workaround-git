@@ -201,6 +201,11 @@ Each card follows VS Code's source-control layout:
 - **Remote line** under the repository name: the `origin` URL (falling back to
   the first remote) in small monospace, aligned across cards; a URL that does
   not fit scrolls horizontally on hover and takes no extra height.
+- **Recency badge** on the third line, left of the workspace tag: a five-step
+  meter plus a relative label (`3 分钟前`). One block drops per bucket (1 h,
+  6 h, 1 d, 7 d, 30 d) and the ink fades from green to a cold grey, so a
+  repository nobody has touched in weeks reads as faded before the number is
+  parsed; the hover title carries the exact commit time.
 - **Commit box** with a model button (✦) that drafts a Conventional Commits
   message from the staged diff; the draft lands in the input and is never
   committed automatically. The split button commits, or commits and pushes.

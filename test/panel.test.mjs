@@ -294,6 +294,10 @@ test('repoSnapshot equals repoStatus + repoChangeList + repoRemote + repoRootAt'
   // commit, not the string that changes as the test runs.
   assert.equal(snapshot.lastCommit?.hash, status.lastCommit?.hash);
   assert.equal(snapshot.lastCommit?.subject, status.lastCommit?.subject);
+  // `at` is the absolute committer time: the panel's recency badge is drawn
+  // from it, so a missing or non-numeric value would blank the badge.
+  assert.equal(snapshot.lastCommit?.at, status.lastCommit?.at);
+  assert.equal(typeof snapshot.lastCommit?.at, 'number');
   assert.deepEqual(snapshot.remote, remote);
   assert.deepEqual(snapshot.groups.staged.map((file) => file.path), changes.staged.map((file) => file.path));
   assert.deepEqual(
